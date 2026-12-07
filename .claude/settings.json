@@ -1,0 +1,31 @@
+{
+  "enabledPlugins": {
+    "linear@claude-plugins-official": true
+  },
+  "project": {
+    "variant": "nextjs-development"
+  },
+  "projectMetadata": {
+    "github": {
+      "repo": "fixuberi/training-exercises",
+      "owner": "fixuberi",
+      "name": "training-exercises",
+      "upstream": "RedBlueAI/training-exercises"
+    },
+    "linear": {
+      "teamId": "04b37f85-f33e-42e5-ae0d-f970f611c699",
+      "teamName": "Training-exercises",
+      "teamKey": "TRA",
+      "projectId": "d8f23173-65e8-4a6e-9009-22bfbcae2fb9",
+      "projectName": "Training-exercises",
+      "projectIdentifier": "P-TRA-1"
+    },
+    "coda": {
+      "docId": "n6QU0tGMrD",
+      "docName": "training-exercises — Requirements",
+      "pageId": "section-ce4eHtCGZl",
+      "pageName": "Requirements",
+      "docUrl": "https://docs.superhuman.com/d/_dn6QU0tGMrD"
+    }
+  }
+}
