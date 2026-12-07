@@ -22,16 +22,16 @@ Replace these tokens everywhere they appear in the prompts below and when you up
 
 | Placeholder | Meaning |
 |-------------|---------|
-| `{{TEAM_NAME}}` | Your Linear team name (as shown in Linear). |
-| `{{PROJECT_NAME}}` | The Linear **project** name for this training (pick any clear name; use the same value in every step and in `CLAUDE.md`). |
-| `{{PROJECT_DESCRIPTION}}` | Short description for the project (what this repo / curriculum is for). |
+| `Training-exercises` | Your Linear team name (as shown in Linear). |
+| `Training-exercises` | The Linear **project** name for this training (pick any clear name; use the same value in every step and in `CLAUDE.md`). |
+| `Sandbox for the AI-enhanced SDLC training: a Next.js field-service management app (service requests, technicians, scheduling, AI triage) used for the Session 3–12 exercises.` | Short description for the project (what this repo / curriculum is for). |
 
 ---
 
 ## Prerequisites
 
 - Linear MCP server connected and authenticated
-- You have chosen values for `{{TEAM_NAME}}`, `{{PROJECT_NAME}}`, and `{{PROJECT_DESCRIPTION}}`
+- You have chosen values for `Training-exercises`, `Training-exercises`, and `Sandbox for the AI-enhanced SDLC training: a Next.js field-service management app (service requests, technicians, scheduling, AI triage) used for the Session 3–12 exercises.`
 
 **Note:** Issue **state** names (`Todo`, `In Progress`, etc.) must match your team’s workflow in Linear. If your team uses different state names, substitute the equivalent values in the API calls.
 
@@ -42,7 +42,7 @@ Replace these tokens everywhere they appear in the prompts below and when you up
 Run this prompt in Claude Code first to find your team and any existing project:
 
 ```
-List my Linear teams and check if a project named "{{PROJECT_NAME}}" already exists.
+List my Linear teams and check if a project named "Training-exercises" already exists.
 
 Use mcp__linear__list_teams to find teams, then mcp__linear__list_projects 
 to check for existing projects (match by name).
@@ -57,7 +57,7 @@ Report back the team name/key and any matching project names before creating any
 Run this prompt in Claude Code:
 
 ```
-Create the following Linear issue labels for team "{{TEAM_NAME}}" if they 
+Create the following Linear issue labels for team "Training-exercises" if they 
 don't already exist. Check existing labels first with mcp__linear__list_issue_labels.
 
 Labels to create:
@@ -80,9 +80,9 @@ Run this prompt in Claude Code:
 Create a Linear project for the training exercises if one doesn't already exist.
 
 Use mcp__linear__save_project with:
-- name: "{{PROJECT_NAME}}"
-- description: "{{PROJECT_DESCRIPTION}}"
-- addTeams: ["{{TEAM_NAME}}"]
+- name: "Training-exercises"
+- description: "Sandbox for the AI-enhanced SDLC training: a Next.js field-service management app (service requests, technicians, scheduling, AI triage) used for the Session 3–12 exercises."
+- addTeams: ["Training-exercises"]
 - priority: 3 (Normal)
 - state: "started"
 - icon: ":wrench:"
@@ -102,8 +102,8 @@ Create a parent issue in Linear to group all Session 5 exercises.
 
 Use mcp__linear__save_issue with:
 - title: "Session 5: Assisted Coding Fundamentals"
-- team: "{{TEAM_NAME}}"
-- project: "{{PROJECT_NAME}}"
+- team: "Training-exercises"
+- project: "Training-exercises"
 - description: (use the markdown below)
 - labels: ["session-5", "training-exercise"]
 - priority: 2 (High)
@@ -151,9 +151,9 @@ Create a Linear issue for Exercise 1 — the refactoring challenge.
 
 Use mcp__linear__save_issue with:
 - title: "Exercise 1: Refactor legacy service-request-handler"
-- team: "{{TEAM_NAME}}"
-- project: "{{PROJECT_NAME}}"
-- parentId: "{{PARENT_ID}}"
+- team: "Training-exercises"
+- project: "Training-exercises"
+- parentId: "TRA-5"
 - labels: ["session-5", "refactor", "training-exercise"]
 - priority: 2 (High)
 - estimate: 3
@@ -205,9 +205,9 @@ Create a Linear issue for Exercise 2 — implementing the AI Triage enhancements
 
 Use mcp__linear__save_issue with:
 - title: "Exercise 2: Implement AI Triage enhancements"
-- team: "{{TEAM_NAME}}"
-- project: "{{PROJECT_NAME}}"
-- parentId: "{{PARENT_ID}}"
+- team: "Training-exercises"
+- project: "Training-exercises"
+- parentId: "{{TRA-5}}"
 - labels: ["session-5", "feature", "training-exercise"]
 - priority: 2 (High)
 - estimate: 5
@@ -276,9 +276,9 @@ Create a Linear issue for Exercise 3 — debugging the scheduling bug.
 
 Use mcp__linear__save_issue with:
 - title: "Exercise 3: Fix midnight-crossing scheduling bug"
-- team: "{{TEAM_NAME}}"
-- project: "{{PROJECT_NAME}}"
-- parentId: "{{PARENT_ID}}"
+- team: "Training-exercises"
+- project: "Training-exercises"
+- parentId: "{{TRA-5}}"
 - labels: ["session-5", "bug", "training-exercise"]
 - priority: 2 (High)
 - estimate: 2
@@ -328,7 +328,7 @@ Exercise 2 is blocked by Exercise 1 (refactoring should happen before feature wo
 Exercise 3 is independent (can be done in any order).
 
 Use mcp__linear__save_issue to update:
-- id: "{{EX2_ID}}", blockedBy: ["{{EX1_ID}}"]
+- id: "{{TRA-7}}", blockedBy: ["{{TRA-6}}"]
 
 This ensures /StartSession recommends Exercise 1 as the first task.
 ```
@@ -343,7 +343,7 @@ Run this prompt in Claude Code:
 Verify the Session 5 Linear setup is complete.
 
 Use mcp__linear__list_issues with:
-- project: "{{PROJECT_NAME}}"
+- project: "Training-exercises"
 - label: "session-5"
 - assignee: "me"
 
@@ -393,7 +393,7 @@ For `/StartSession` to query the correct Linear project, the student's `CLAUDE.m
 ## Integrations
 | Service | Configuration |
 |---------|--------------|
-| Linear | Team: {{TEAM_NAME}}, Project: {{PROJECT_NAME}} |
+| Linear | Team: Training-exercises, Project: Training-exercises |
 ```
 
-If missing, students need to add this to their `CLAUDE.md` before running `/StartSession`, using the same `{{TEAM_NAME}}` and `{{PROJECT_NAME}}` values they used above.
+If missing, students need to add this to their `CLAUDE.md` before running `/StartSession`, using the same `Training-exercises` and `Training-exercises` values they used above.
