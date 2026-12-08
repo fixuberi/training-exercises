@@ -1,69 +1,191 @@
 /**
- * ⚠️ LEGACY CODE — SESSION 5 REFACTORING EXERCISE
+ * Validation and processing of legacy service requests.
  *
- * This file handles service request processing. It works but has
- * significant code quality issues that need refactoring.
+ * Structure, top to bottom:
+ *  1. constants
+ *  2. zod schemas and `validateServiceRequest` (the single validation entry point)
+ *  3. `ValidationError` (every input error, `code` 400)
+ *  4. `processNewRequest` / `updateRequest`
+ *  5. `getRequestStats` (`collectCounts` and `buildSlaCompliance`)
+ *  6. the Session 10 block
  *
- * Known issues:
- * - Duplicated validation logic
- * - Inconsistent error handling
- * - Mixed async patterns
- * - Magic numbers and hardcoded strings
- * - No TypeScript types (uses 'any')
- * - God function that does too many things
- *
- * YOUR TASK: Use /RefactorCode to clean this up.
+ * ⚠️ `searchRequests` (SQL injection), `INTERNAL_API_KEY` and `getAdminDashboardData`
+ * are DELIBERATELY insecure Session 10 security-exercise material. Do not fix them.
  */
 
-// TODO: This whole file needs a rewrite but "it works" so nobody touches it
+import { z } from 'zod';
+import type { ServiceRequest, Technician } from '@/types';
 
-var VALID_CATEGORIES = ['electrical', 'plumbing', 'hvac', 'structural', 'safety', 'general'];
+const REQUEST_CATEGORIES = ['electrical', 'plumbing', 'hvac', 'structural', 'safety', 'general'] as const satisfies readonly ServiceRequest['category'][];
+const REQUEST_PRIORITIES = ['emergency', 'urgent', 'routine', 'low'] as const satisfies readonly ServiceRequest['priority'][];
+const REQUEST_STATUSES = ['open', 'assigned', 'in-progress', 'completed', 'cancelled'] as const;
+
+// Legacy status set; differs from ServiceRequest['status'] on purpose
+export type LegacyRequestStatus = typeof REQUEST_STATUSES[number];
+
+const MS_PER_HOUR = 60 * 60 * 1000;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
+
+const REQUEST_ID_PREFIX = 'SR-';
+const REQUEST_ID_MIN = 100_000;
+const REQUEST_ID_RANGE = 900_000;
+
+export const SLA_TARGET_MS = {
+  emergency: 1 * MS_PER_HOUR,
+  urgent: 4 * MS_PER_HOUR,
+  routine: 24 * MS_PER_HOUR,
+  low: 72 * MS_PER_HOUR,
+} as const satisfies Record<ServiceRequest['priority'], number>;
+
+const REQUEST_DEFAULTS = {
+  category: 'general',
+  priority: 'routine',
+  status: 'open',
+  reportedBy: 'Anonymous',
+} as const satisfies {
+  category: ServiceRequest['category'];
+  priority: ServiceRequest['priority'];
+  status: LegacyRequestStatus;
+  reportedBy: string;
+};
+
+// One message per rule, shared by create and update
+const MESSAGES = {
+  title: 'Title must be at least 3 characters',
+  description: 'Description must be at least 10 characters',
+  location: 'Location is required',
+  category: 'Invalid category. Must be one of: ' + REQUEST_CATEGORIES.join(', '),
+  priority: 'Invalid priority',
+  status: 'Invalid status',
+  noData: 'No data provided',
+  technicianId: 'Invalid technician ID',
+  createdAt: 'Invalid createdAt',
+} as const;
+
+// Required text field (create mode): missing and too-short give the same message
+const requiredText = (min: number, message: string) =>
+  z.string({ error: message }).min(min, { error: message });
+
+// Optional text field (update mode): null/undefined skipped, '' still fails the min check
+const optionalText = (min: number, message: string) =>
+  z.preprocess(v => v ?? undefined, requiredText(min, message).optional());
+
+// Any falsy value counts as "not provided"
+const optionalEnum = <const T extends readonly [string, ...string[]]>(values: T, message: string) =>
+  z.preprocess(v => v || undefined, z.enum(values, { error: message }).optional());
+
+// Key order = validation order: the first failure wins
+const createSchema = z.looseObject({
+  title: requiredText(3, MESSAGES.title),
+  description: requiredText(10, MESSAGES.description),
+  location: requiredText(2, MESSAGES.location),
+  category: optionalEnum(REQUEST_CATEGORIES, MESSAGES.category),
+  priority: optionalEnum(REQUEST_PRIORITIES, MESSAGES.priority),
+});
+
+// Strict by omission: undeclared keys are stripped (no mass assignment)
+const updateSchema = z.object({
+  title: optionalText(3, MESSAGES.title),
+  description: optionalText(10, MESSAGES.description),
+  location: optionalText(2, MESSAGES.location),
+  category: optionalEnum(REQUEST_CATEGORIES, MESSAGES.category),
+  priority: optionalEnum(REQUEST_PRIORITIES, MESSAGES.priority),
+  status: optionalEnum(REQUEST_STATUSES, MESSAGES.status),
+  // pass-through keys used by updateRequest; null/undefined skipped
+  assignedTo: z.preprocess(
+    v => v ?? undefined,
+    z.number({ error: MESSAGES.technicianId })
+      .int({ error: MESSAGES.technicianId })
+      .positive({ error: MESSAGES.technicianId })
+      .optional(),
+  ),
+  // any falsy value counts as absent
+  createdAt: z.preprocess(
+    v => v || undefined,
+    z.union([z.string(), z.number()], { error: MESSAGES.createdAt }).optional(),
+  ),
+});
+
+export type NewRequestInput = z.infer<typeof createSchema>;
+export type RequestUpdate = z.infer<typeof updateSchema>;
+export type ValidationResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+// New object without the keys whose value is undefined
+function withoutUndefined<T extends object>(obj: T): T {
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as T;
+}
+
+function isPlainObject(input: unknown): input is Record<string, unknown> {
+  return typeof input === 'object' && input !== null && !Array.isArray(input);
+}
+
+// Single entry point for request validation (create and update share the rules above)
+export function validateServiceRequest(input: unknown, mode: 'create'): ValidationResult<NewRequestInput>;
+export function validateServiceRequest(input: unknown, mode: 'update'): ValidationResult<RequestUpdate>;
+export function validateServiceRequest(
+  input: unknown,
+  mode: 'create' | 'update',
+): ValidationResult<NewRequestInput> | ValidationResult<RequestUpdate> {
+  if (!input || !isPlainObject(input)) {
+    return { ok: false, error: MESSAGES.noData };
+  }
+  if (mode === 'create') {
+    const created = createSchema.safeParse(input);
+    return created.success
+      ? { ok: true, value: created.data }
+      : { ok: false, error: created.error.issues[0].message };
+  }
+  const updated = updateSchema.safeParse(input);
+  if (!updated.success) {
+    return { ok: false, error: updated.error.issues[0].message };
+  }
+  return { ok: true, value: withoutUndefined(updated.data) };
+}
+
+export interface NewServiceRequest {
+  id: string;
+  title: string;
+  description: string;
+  category: ServiceRequest['category'];
+  priority: ServiceRequest['priority'];
+  status: LegacyRequestStatus;
+  location: string;
+  reportedBy: string;
+  createdAt: string;
+  updatedAt: string;
+  assignedTo?: number;
+}
+
+// The single error type for invalid input (create and update)
+export class ValidationError extends Error {
+  readonly code = 400;
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}
 
 // process a new service request - handles validation, assignment, notification
-export function processNewRequest(data: any, callback: any) {
-  // validate the request
-  if (!data) {
-    callback(null, { error: 'No data provided', code: 400 });
-    return;
+export async function processNewRequest(data: unknown): Promise<NewServiceRequest> {
+  const validation = validateServiceRequest(data, 'create');
+  if (!validation.ok) {
+    throw new ValidationError(validation.error);
   }
-
-  if (!data.title || data.title.length < 3) {
-    callback(null, { error: 'Title is required and must be at least 3 characters', code: 400 });
-    return;
-  }
-
-  if (!data.description || data.description.length < 10) {
-    callback(null, { error: 'Description is required and must be at least 10 characters', code: 400 });
-    return;
-  }
-
-  if (!data.location || data.location.length < 2) {
-    callback(null, { error: 'Location is required', code: 400 });
-    return;
-  }
-
-  if (data.category && VALID_CATEGORIES.indexOf(data.category) === -1) {
-    callback(null, { error: 'Invalid category. Must be one of: ' + VALID_CATEGORIES.join(', '), code: 400 });
-    return;
-  }
-
-  if (data.priority && ['emergency', 'urgent', 'routine', 'low'].indexOf(data.priority) === -1) {
-    callback(null, { error: 'Invalid priority', code: 400 });
-    return;
-  }
+  const input = validation.value;
 
   // generate ID - terrible approach but it works
-  var id = 'SR-' + Math.floor(Math.random() * 900000 + 100000);
+  const id = REQUEST_ID_PREFIX + Math.floor(Math.random() * REQUEST_ID_RANGE + REQUEST_ID_MIN);
 
-  var request = {
+  const request: NewServiceRequest = {
     id: id,
-    title: data.title,
-    description: data.description,
-    category: data.category || 'general',
-    priority: data.priority || 'routine',
-    status: 'open',
-    location: data.location,
-    reportedBy: data.reportedBy || 'Anonymous',
+    title: input.title,
+    description: input.description,
+    category: input.category || REQUEST_DEFAULTS.category,
+    priority: input.priority || REQUEST_DEFAULTS.priority,
+    status: REQUEST_DEFAULTS.status,
+    location: input.location,
+    reportedBy: typeof input.reportedBy === 'string' && input.reportedBy ? input.reportedBy : REQUEST_DEFAULTS.reportedBy,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -71,89 +193,70 @@ export function processNewRequest(data: any, callback: any) {
   // try to auto-assign based on priority
   if (request.priority === 'emergency') {
     // find any available technician - hardcoded logic
-    var techs = getAvailableTechnicians();
+    const techs = getAvailableTechnicians();
     if (techs.length > 0) {
       request.status = 'assigned';
-      (request as any).assignedTo = techs[0].id;
+      request.assignedTo = techs[0].id;
       // send emergency notification
       sendNotification(techs[0].email, 'EMERGENCY: ' + request.title, 'Urgent service request requires immediate attention at ' + request.location);
     }
   }
 
-  callback(request, null);
+  return request;
 }
 
 
+export type UpdatedRequest = RequestUpdate & {
+  updatedAt: string;
+  completionTime?: number;
+  sameDayResolution?: boolean;
+};
+
 // update an existing service request
-export async function updateRequest(id: any, updates: any) {
+export async function updateRequest(id: unknown, updates: unknown): Promise<UpdatedRequest> {
   // validate id
   if (!id || typeof id !== 'string') {
-    return Promise.reject('Invalid request ID');
+    throw new ValidationError('Invalid request ID');
   }
 
-  // validate the updates - DUPLICATE validation from above
-  if (updates.title !== undefined && updates.title !== null) {
-    if (updates.title.length < 3) {
-      throw new Error('Title must be at least 3 characters');
-    }
+  const validation = validateServiceRequest(updates, 'update');
+  if (!validation.ok) {
+    throw new ValidationError(validation.error);
   }
 
-  if (updates.description !== undefined && updates.description !== null) {
-    if (updates.description.length < 10) {
-      throw new Error('Description must be at least 10 characters');
-    }
-  }
-
-  if (updates.location !== undefined && updates.location !== null) {
-    if (updates.location.length < 2) {
-      throw new Error('Location is required');
-    }
-  }
-
-  if (updates.category) {
-    if (VALID_CATEGORIES.indexOf(updates.category) === -1) {
-      throw new Error('Invalid category');
-    }
-  }
-
-  if (updates.priority) {
-    if (['emergency', 'urgent', 'routine', 'low'].indexOf(updates.priority) === -1) {
-      throw new Error('Invalid priority');
-    }
-  }
-
-  if (updates.status) {
-    if (['open', 'assigned', 'in-progress', 'completed', 'cancelled'].indexOf(updates.status) === -1) {
-      throw new Error('Invalid status');
-    }
-  }
-
-  updates.updatedAt = new Date().toISOString();
+  const result: UpdatedRequest = { ...validation.value, updatedAt: new Date().toISOString() };
 
   // handle status transitions
-  if (updates.status === 'completed') {
+  if (result.status === 'completed') {
     // calculate completion time - magic number alert
-    updates.completionTime = Date.now();
-    // 86400000 = milliseconds in a day, we track if it was resolved same day
-    updates.sameDayResolution = (Date.now() - new Date(updates.createdAt || 0).getTime()) < 86400000;
+    result.completionTime = Date.now();
+    // we track if it was resolved same day
+    const createdAtValue = result.createdAt || 0;
+    result.sameDayResolution = (Date.now() - new Date(createdAtValue).getTime()) < MS_PER_DAY;
   }
 
-  if (updates.status === 'assigned' && updates.assignedTo) {
+  if (result.status === 'assigned' && typeof result.assignedTo === 'number') {
     // notify the assigned technician
-    var techEmail = getTechnicianEmail(updates.assignedTo);
+    const techEmail = getTechnicianEmail(result.assignedTo);
     if (techEmail) {
       sendNotification(techEmail, 'New Assignment: ' + id, 'You have been assigned to service request ' + id);
     }
   }
 
-  return updates;
+  return result;
 }
 
 
 // search service requests - WARNING: has SQL injection vulnerability (Session 10 exercise)
-export function searchRequests(query: any, filters: any) {
-  var results: any[] = [];
-  var sql = "SELECT * FROM service_requests WHERE 1=1";
+export interface SearchFilters {
+  category?: string;
+  priority?: string;
+  status?: string;
+}
+
+export function searchRequests(query?: string, filters?: SearchFilters) {
+  const results: unknown[] = [];
+  let sql = "SELECT * FROM service_requests WHERE 1=1";
 
   // ⚠️ DELIBERATE VULNERABILITY — Session 10 Security Exercise
   // This concatenates user input directly into SQL
@@ -181,98 +284,80 @@ export function searchRequests(query: any, filters: any) {
 }
 
 
-// get request statistics - callback hell
-export function getRequestStats(timeRange: any, callback: any) {
-  var stats: any = {};
+export interface TimeRange {
+  from: string; // ISO date
+  to: string; // ISO date
+}
 
-  // count by priority
-  countByField('priority', timeRange, function(err: any, priorityCounts: any) {
-    if (err) {
-      callback(null, err);
-      return;
-    }
-    stats.byPriority = priorityCounts;
+export interface RequestStats {
+  byPriority: Record<string, number>;
+  byCategory: Record<string, number>;
+  byStatus: Record<string, number>;
+  avgResolutionTime: number;
+  total: number;
+  slaCompliance: Record<ServiceRequest['priority'], number>;
+}
 
-    // count by category
-    countByField('category', timeRange, function(err: any, categoryCounts: any) {
-      if (err) {
-        callback(null, err);
-        return;
-      }
-      stats.byCategory = categoryCounts;
+async function collectCounts(timeRange: TimeRange) {
+  const [byPriority, byCategory, byStatus, avgResolutionTime, total] = await Promise.all([
+    countByField('priority', timeRange),
+    countByField('category', timeRange),
+    countByField('status', timeRange),
+    calculateAvgResolutionTime(timeRange),
+    getTotalCount(timeRange),
+  ]);
+  return { byPriority, byCategory, byStatus, avgResolutionTime, total };
+}
 
-      // count by status
-      countByField('status', timeRange, function(err: any, statusCounts: any) {
-        if (err) {
-          callback(null, err);
-          return;
-        }
-        stats.byStatus = statusCounts;
+function buildSlaCompliance(byPriority: Record<string, number>): Record<ServiceRequest['priority'], number> {
+  // SLA target times: see SLA_TARGET_MS
+  return {
+    emergency: byPriority.emergency_resolved_in_time || 0,
+    urgent: byPriority.urgent_resolved_in_time || 0,
+    routine: byPriority.routine_resolved_in_time || 0,
+    low: byPriority.low_resolved_in_time || 0,
+  };
+}
 
-        // calculate average resolution time
-        calculateAvgResolutionTime(timeRange, function(err: any, avgTime: any) {
-          if (err) {
-            callback(null, err);
-            return;
-          }
-          stats.avgResolutionTime = avgTime;
-
-          // total count
-          getTotalCount(timeRange, function(err: any, total: any) {
-            if (err) {
-              callback(null, err);
-              return;
-            }
-            stats.total = total;
-
-            // SLA compliance - hardcoded SLA times in milliseconds
-            // emergency: 1 hour = 3600000, urgent: 4 hours = 14400000
-            // routine: 24 hours = 86400000, low: 72 hours = 259200000
-            stats.slaCompliance = {
-              emergency: stats.byPriority.emergency_resolved_in_time || 0,
-              urgent: stats.byPriority.urgent_resolved_in_time || 0,
-              routine: stats.byPriority.routine_resolved_in_time || 0,
-              low: stats.byPriority.low_resolved_in_time || 0,
-            };
-
-            callback(stats, null);
-          });
-        });
-      });
-    });
-  });
+// get request statistics; any failing sub-call rejects the whole promise
+export async function getRequestStats(timeRange: TimeRange): Promise<RequestStats> {
+  const counts = await collectCounts(timeRange);
+  return { ...counts, slaCompliance: buildSlaCompliance(counts.byPriority) };
 }
 
 
 // Helper functions (stubs for training)
-function getAvailableTechnicians(): any[] {
+function getAvailableTechnicians(): Pick<Technician, 'id' | 'email'>[] {
   // In production, this queries the database
   return [];
 }
 
-function getTechnicianEmail(techId: string): string | null {
+function getTechnicianEmail(_techId: number): string | null {
   // In production, this looks up the technician
   return null;
 }
 
-function sendNotification(email: string, subject: string, body: string) {
+function sendNotification(email: string, subject: string, _body: string) {
   // In production, this sends an email
   console.log(`[NOTIFICATION] To: ${email}, Subject: ${subject}`);
 }
 
-function countByField(field: string, timeRange: any, callback: any) {
+async function countByField(
+  _field: 'priority' | 'category' | 'status',
+  _timeRange: TimeRange,
+): Promise<Record<string, number>> {
   // Stub
-  callback(null, {});
+  return {};
 }
 
-function calculateAvgResolutionTime(timeRange: any, callback: any) {
+async function calculateAvgResolutionTime(_timeRange: TimeRange): Promise<number> {
   // Stub
-  callback(null, 0);
+  return 0;
 }
 
-function getTotalCount(timeRange: any, callback: any) {
+async function getTotalCount(_timeRange: TimeRange): Promise<number> {
   // Stub
-  callback(null, 0);
+  return 0;
 }
 
 
