@@ -3,31 +3,56 @@
   "session": {
     "id": "session-2026-12-08-1142",
     "startedAt": "2026-12-08T11:42:39+02:00",
-    "lastActivity": "2026-12-08T11:42:39+02:00",
-    "status": "active",
+    "lastActivity": "2026-12-08T17:12:00+02:00",
+    "status": "ended",
     "focus": null,
-    "endedAt": null
+    "endedAt": "2026-12-08T17:12:00+02:00"
   },
   "work": {
     "currentTask": {
-      "issueId": "TRA-6",
-      "title": "Exercise 1: Refactor legacy service-request-handler"
+      "issueId": "TRA-7",
+      "title": "Exercise 2: Implement AI Triage enhancements"
     },
     "inProgress": [
-      { "issueId": "TRA-5", "title": "Session 5: Assisted Coding Fundamentals" },
-      { "issueId": "TRA-6", "title": "Exercise 1: Refactor legacy service-request-handler", "branch": "refactor/TRA-6-legacy-handler" }
+      {
+        "issueId": "TRA-5",
+        "title": "Session 5: Assisted Coding Fundamentals"
+      }
     ],
-    "completed": [],
+    "completed": [
+      {
+        "issueId": "TRA-6",
+        "title": "Exercise 1: Refactor legacy service-request-handler",
+        "commit": "ca5bbbd",
+        "branch": "refactor/TRA-6-legacy-handler"
+      }
+    ],
     "blocked": []
   },
   "git": {
     "branch": "refactor/TRA-6-legacy-handler",
     "uncommittedAtStart": 1,
-    "commitsThisSession": 0,
-    "lastCommit": "497df44"
+    "commitsThisSession": 4,
+    "lastCommit": "8eec779"
   },
   "blockers": [],
-  "decisions": [],
+  "decisions": [
+    {
+      "description": "Branch follows the CLAUDE.md convention (refactor/TRA-6-legacy-handler), not Linear's gitBranchName",
+      "rationale": "User instruction",
+      "relatedTask": "TRA-6"
+    },
+    {
+      "description": "Coding subagents run on Sonnet (api-route-designer); ambiguities in a brief are clarified with the user before handoff",
+      "rationale": "User instruction",
+      "relatedTask": "TRA-6"
+    },
+    {
+      "description": "TRA-6 design decisions Q1–Q24 are recorded in the refactor plan; out-of-scope hardening is parked in TRA-9",
+      "rationale": "Keep TRA-6 scoped to consolidation; Session 10 code left intentionally vulnerable",
+      "relatedTask": "TRA-6"
+    }
+  ],
   "notes": [
     {
       "sessionId": "session-2026-12-08-1055",
@@ -40,6 +65,10 @@
     {
       "sessionId": "session-2026-12-08-1139",
       "content": "Coda prep done; next TRA-6. The Coda Requirements page (n6QU0tGMrD / section-ce4eHtCGZl) is configured and reachable but empty. No commits this session."
+    },
+    {
+      "sessionId": "session-2026-12-08-1142",
+      "content": "TRA-6 refactor done (ca5bbbd); re-review 0 Critical/High/Medium, 2 Low parked in TRA-9 with M2, M5, L1–L6. TRA-6 is Done in Linear, and a project update has been posted. refactor/TRA-6-legacy-handler is not pushed; push or merge it before branching for TRA-7. Next: TRA-7 AI triage."
     }
   ],
   "mcpConnections": {
@@ -52,9 +81,18 @@
     "variant": "nextjs-development"
   },
   "integrations": {
-    "linear": { "teamName": "Training-exercises", "projectName": "Training-exercises" },
-    "coda": { "docName": "training-exercises — Requirements", "pageName": "Requirements" },
-    "github": { "owner": "fixuberi", "repo": "training-exercises" }
+    "linear": {
+      "teamName": "Training-exercises",
+      "projectName": "Training-exercises"
+    },
+    "coda": {
+      "docName": "training-exercises — Requirements",
+      "pageName": "Requirements"
+    },
+    "github": {
+      "owner": "fixuberi",
+      "repo": "training-exercises"
+    }
   },
   "testAccounts": []
 }
