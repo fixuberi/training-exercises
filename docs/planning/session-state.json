@@ -1,41 +1,51 @@
 {
   "schemaVersion": "1.0.0",
   "session": {
-    "id": null,
-    "startedAt": null,
-    "lastActivity": null,
-    "status": "inactive",
+    "id": "session-2026-12-08-1055",
+    "startedAt": "2026-12-08T10:55:09+02:00",
+    "lastActivity": "2026-12-08T11:14:28+02:00",
+    "status": "ended",
     "focus": null,
-    "endedAt": null
+    "endedAt": "2026-12-08T11:14:28+02:00"
   },
   "work": {
-    "currentTask": null,
-    "inProgress": [],
+    "currentTask": {
+      "issueId": "TRA-6",
+      "title": "Exercise 1: Refactor legacy service-request-handler"
+    },
+    "inProgress": [
+      { "issueId": "TRA-5", "title": "Session 5: Assisted Coding Fundamentals" }
+    ],
     "completed": [],
     "blocked": []
   },
   "git": {
-    "branch": null,
-    "uncommittedAtStart": 0,
+    "branch": "main",
+    "uncommittedAtStart": 1,
     "commitsThisSession": 0,
-    "lastCommit": null
+    "lastCommit": "8dfd516"
   },
   "blockers": [],
   "decisions": [],
-  "notes": [],
+  "notes": [
+    {
+      "sessionId": "session-2026-12-08-1055",
+      "content": "No commits. Checked the MCP integrations: Linear, Coda and GitHub are all OK. Ran Session 3, loop 1 (start/end). Next: TRA-6 on a refactor/ branch. Uncommitted package-lock.json predates this session: commit or discard it."
+    }
+  ],
   "mcpConnections": {
-    "taskManagement": false,
-    "documentation": false
+    "taskManagement": true,
+    "documentation": true
   },
   "project": {
-    "name": null,
-    "type": null,
-    "variant": null
+    "name": "training-exercises",
+    "type": "nextjs",
+    "variant": "nextjs-development"
   },
   "integrations": {
-    "linear": { "teamName": null, "projectName": null },
-    "coda": { "docName": null, "pageName": null },
-    "github": { "owner": null, "repo": null }
+    "linear": { "teamName": "Training-exercises", "projectName": "Training-exercises" },
+    "coda": { "docName": "training-exercises — Requirements", "pageName": "Requirements" },
+    "github": { "owner": "fixuberi", "repo": "training-exercises" }
   },
   "testAccounts": []
 }
