@@ -1,12 +1,12 @@
 {
   "schemaVersion": "1.0.0",
   "session": {
-    "id": "session-2026-12-08-1139",
-    "startedAt": "2026-12-08T11:39:25+02:00",
-    "lastActivity": "2026-12-08T11:40:35+02:00",
-    "status": "ended",
+    "id": "session-2026-12-08-1142",
+    "startedAt": "2026-12-08T11:42:39+02:00",
+    "lastActivity": "2026-12-08T11:42:39+02:00",
+    "status": "active",
     "focus": null,
-    "endedAt": "2026-12-08T11:40:35+02:00"
+    "endedAt": null
   },
   "work": {
     "currentTask": {
@@ -14,16 +14,17 @@
       "title": "Exercise 1: Refactor legacy service-request-handler"
     },
     "inProgress": [
-      { "issueId": "TRA-5", "title": "Session 5: Assisted Coding Fundamentals" }
+      { "issueId": "TRA-5", "title": "Session 5: Assisted Coding Fundamentals" },
+      { "issueId": "TRA-6", "title": "Exercise 1: Refactor legacy service-request-handler", "branch": "refactor/TRA-6-legacy-handler" }
     ],
     "completed": [],
     "blocked": []
   },
   "git": {
-    "branch": "main",
+    "branch": "refactor/TRA-6-legacy-handler",
     "uncommittedAtStart": 1,
     "commitsThisSession": 0,
-    "lastCommit": "169d226"
+    "lastCommit": "497df44"
   },
   "blockers": [],
   "decisions": [],
