@@ -1,7 +1,7 @@
 # Current Development State
 
-> Last Updated: 2026-12-08T11:14:28+02:00
-> Session: session-2026-12-08-1055
+> Last Updated: 2026-12-08T11:40:35+02:00
+> Session: session-2026-12-08-1139
 
 ## Active Work
 
@@ -17,6 +17,7 @@
 <!-- Completed in current/recent sessions -->
 - Session 3 setup: the workflow system is installed, and the integrations (Linear P-TRA-1, Coda Requirements, GitHub) are configured and verified
 - Session 3, loop 1: one full start/end session run
+- Session 3, loop 2: Coda prep checked (connector and IDs OK); package-lock regenerated against the public registry (`169d226`)
 
 ## Next Priorities
 
@@ -27,7 +28,7 @@
 ## Open Questions
 
 <!-- Decisions or clarifications needed -->
-- `package-lock.json` has had uncommitted changes since before 2026-12-08: commit or discard it?
+- None
 
 ## Technical Debt
 
@@ -38,6 +39,8 @@
 
 <!-- Session-specific notes or context -->
 - There is no test script yet.
+- The Coda "Requirements" page is empty, so `/PRDIntake` from Coda will find nothing until a PRD is added.
+- The global npm registry is a private JFrog registry. A plain `npm install` may add JFrog URLs to `package-lock.json` again.
 
 ---
 
