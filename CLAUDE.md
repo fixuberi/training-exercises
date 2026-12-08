@@ -12,6 +12,8 @@ This file provides guidance to Claude Code when working with code in this reposi
 > - `src/lib/scheduling.ts`: intentional bug (Session 5)
 > - `src/app/api/**`: deliberate security issues (Session 10)
 
+**Current Focus** (updated 2026-12-08): Session 3 setup done. Next: Session 4 start/end session loops, then the Session 5 exercises (Linear issues in project `Training-exercises`).
+
 ## Repository Structure
 
 ```text
@@ -63,6 +65,16 @@ Key commands: `/StartSession`, `/EndSession`, `/SessionStatus`, `/ImplementFeatu
 
 Session state is tracked in `docs/planning/session-state.json` and `docs/planning/CURRENT-STATE.md`.
 
+## Integrations
+
+IDs are in `projectMetadata` in `.claude/settings.json`. Scope every tracker or docs query to these.
+
+| Service | Configuration |
+|---------|--------------|
+| Linear | Team: Training-exercises, Project: Training-exercises |
+| Coda | Doc: training-exercises — Requirements, Page: Requirements (via the claude.ai "Superhuman Docs" connector) |
+| GitHub | Repo: fixuberi/training-exercises (fork; `upstream` = course repo), via `gh` CLI |
+
 ## Agent Routing
 
 This project uses the **nextjs-development** variant. For coding tasks:
@@ -78,3 +90,4 @@ This project uses the **nextjs-development** variant. For coding tasks:
 
 - Conventional commits: `type(scope): description` (e.g. `docs(session-9): …`).
 - Branches: `feature/{issue-id}-{desc}`, `fix/{issue-id}-{desc}`, `refactor/{desc}`.
+- Code review: no `any` in new or changed code. Use types from `src/types/index.ts`, or `unknown` plus narrowing (e.g. a `zod` parse). Reviews flag any new `any` as a finding.
