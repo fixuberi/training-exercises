@@ -8,7 +8,25 @@ Start a new engineering session by loading project context and active tasks.
 
 ## Arguments
 
-- `focus`: Optional session focus (`feature` | `bug` | `refactor` | `maintenance`)
+- `focus`: Optional session focus (`feature` | `bug` | `refactor` | `maintenance` | `homework`). See "Focus modes" below.
+- `budget`: Optional time budget for this session (e.g. `"1h"`, `"30m"`). A phrase like "I only have one hour" in the request counts as a budget. Without one, use the capacity statement below.
+
+## Capacity
+
+Solo developer on course work: about 2 hours per session and about 3 story points per day. Plan only what fits. If the recommended task is bigger than the budget, split it, say which part fits today, and list the rest under "Next".
+
+## Focus modes
+
+Focus changes which issue is recommended and what extra context is shown. The Active Issues list is the same for every focus.
+
+| Focus | Rank first | Also show |
+|-------|-----------|-----------|
+| `feature` | Feature and enhancement issues | Title of the Coda requirements page (from `projectMetadata.coda`); say "empty" if it has no content |
+| `bug` | Bug issues, then anything blocked | Commits from the last 10 that touch the affected area |
+| `refactor` | Refactor and tech-debt issues | Files the issue names |
+| `maintenance` | Follow-ups, dependency and backlog issues | Uncommitted changes, local branches already merged into `main` |
+| `homework` | The lowest-numbered open exercise issue | The exercise file for it (`exercises/session-N/…`) and its first command; which homework item the task advances |
+| none | Highest-priority in-progress or unblocked issue | Nothing extra |
 
 ## Execution
 
@@ -25,6 +43,7 @@ Make ALL of these calls simultaneously in one tool-call round:
    ```bash
    LOCAL=$(cat .claude/VERSION 2>/dev/null || echo "unknown"); REMOTE=$(curl -sf --max-time 2 https://raw.githubusercontent.com/svitla-internal/claude-workflow/main/base/VERSION || echo ""); echo "$LOCAL|$REMOTE"
    ```
+7. **Only for `focus="feature"` or `focus="homework"`:** read the Coda requirements page from `projectMetadata.coda` in the same batch
 
 > If `session-state.json` does not exist, skip it — you will create one at the end.
 
@@ -41,7 +60,7 @@ Combine the results into a single summary. Format:
 ```
 ## Session Started
 
-**Date:** YYYY-MM-DD | **Branch:** {branch} | **Focus:** {focus or "general"}
+**Date:** YYYY-MM-DD | **Branch:** {branch} | **Focus:** {focus or "general"} | **Budget:** {budget or "capacity default"}
 
 ### Previous Session (carried over from session-state.json)
 - Last: {session.endedAt or session.startedAt} — focus: {session.focus}
@@ -59,7 +78,10 @@ Combine the results into a single summary. Format:
 | ... | ... | ... | ... |
 
 ### Recommended First Task
-{work.currentTask from session-state if set (with its issueId), otherwise the highest-priority in-progress or unblocked issue}
+{Pick by the focus ranking above. With no focus, use work.currentTask from session-state if set (with its issueId), otherwise the highest-priority in-progress or unblocked issue.}
+- Fits the budget? {estimate vs budget; if not, the part that fits today}
+- Next: {what is left, if split}
+- Focus extras: {the "Also show" items for this focus}
 
 ### Working Tree
 {Clean or summary of uncommitted changes}
@@ -89,6 +111,8 @@ These are the specific anti-patterns that cause slow execution:
 - **Do NOT read package.json** or check framework versions
 - **Do NOT update CURRENT-STATE.md** — that happens at `/EndSession`
 - **Do NOT run `gh auth status`** — unnecessary verification
+- **Do NOT modify source files, create branches or commit** — session start only reads and plans
+- **Do NOT invent** ticket IDs, estimates, requirements or handoff details that are not in the sources. If something is missing, say "unknown".
 
 ## Output Files
 
@@ -101,10 +125,22 @@ These are the specific anti-patterns that cause slow execution:
 - If session-state.json is missing: create a minimal one from CLAUDE.md project metadata
 - If CURRENT-STATE.md is missing: skip the "Previous Session" section
 
+### Ask, don't guess
+
+Show the summary first, then ask one short question at the end. Do not pick an answer silently:
+
+- **The handoff and git disagree** (e.g. "branch not pushed" but it is already merged, or "done" with no matching commit): show both and ask which is true
+- **Unknown `focus` value:** list the modes and ask which one is meant
+- **No issue matches the focus, or two tie:** list the candidates and ask
+- **The task is bigger than the budget and there is no obvious split:** ask what to cut
+- **The Coda page is empty or unreachable for `feature`/`homework`:** say so and ask whether to continue without requirements
+
 ## Example
 
 ```
 /StartSession focus="feature"
+/StartSession focus="bug" budget="1h"
+/StartSession focus="homework"
 ```
 
 ## Related
