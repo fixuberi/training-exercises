@@ -1,7 +1,7 @@
 # Current Development State
 
-> Last Updated: 2026-12-08T17:12:00+02:00
-> Session: session-2026-12-08-1142
+> Last Updated: 2026-12-24T18:01:18+02:00
+> Session: session-2026-12-10-2246
 
 ## Active Work
 
@@ -18,7 +18,8 @@
 - Session 3 setup: the workflow system is installed, and the integrations (Linear P-TRA-1, Coda Requirements, GitHub) are configured and verified
 - Session 3, loop 1: one full start/end session run
 - Session 3, loop 2: Coda prep checked (connector and IDs OK); package-lock regenerated against the public registry (`169d226`)
-- **TRA-6 Exercise 1 is done** (`ca5bbbd` on `refactor/TRA-6-legacy-handler`, not pushed). The re-review found 0 Critical/High/Medium (`docs/reports/code-review-2026-12-08.md`).
+- **TRA-6 Exercise 1 is done** (`ca5bbbd`, merged via PR #1). The re-review found 0 Critical/High/Medium (`docs/reports/code-review-2026-12-08.md`).
+- Session 4 homework: `homework/session-04.md` (`85b8f23`); loops done on own project, sandbox loop 4 closed unused
 
 ## Next Priorities
 
@@ -29,7 +30,7 @@
 ## Open Questions
 
 <!-- Decisions or clarifications needed -->
-- Push `refactor/TRA-6-legacy-handler` and merge it to `main` (or open a PR) before you start TRA-7.
+- H1 in `homework/session-04.md`: time the next `/StartSession` and record it.
 
 ## Technical Debt
 
