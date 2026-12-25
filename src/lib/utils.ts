@@ -16,6 +16,13 @@ export function getPriorityColor(priority: string): string {
   return colors[priority] || 'bg-gray-100 text-gray-800';
 }
 
+export function getConfidenceColor(confidence: number | null): string {
+  if (confidence === null) return 'bg-gray-100 text-gray-800';
+  if (confidence >= 80) return 'bg-green-100 text-green-800';
+  if (confidence >= 50) return 'bg-amber-100 text-amber-800';
+  return 'bg-red-100 text-red-800';
+}
+
 export function getStatusColor(status: string): string {
   const colors: Record<string, string> = {
     open: 'bg-yellow-100 text-yellow-800',

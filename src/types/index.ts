@@ -30,10 +30,18 @@ export interface TriageResult {
   skillLevel: string;
   suggestedResponse: string;
   reasoning: string;
+  confidence: number | null;
+}
+
+export interface TriageOutcome {
+  result: TriageResult;
+  cached: boolean;
 }
 
 export interface ApiResponse<T> {
   success: boolean;
   data?: T;
   error?: string;
+  issues?: { path: string; message: string }[];
+  cached?: boolean;
 }

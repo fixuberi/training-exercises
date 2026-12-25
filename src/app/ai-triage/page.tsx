@@ -1,21 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { TriageResult } from '@/types';
-import { getCategoryIcon, getPriorityColor } from '@/lib/utils';
+import { ApiResponse, TriageOutcome, TriageResult } from '@/types';
+import { getCategoryIcon, getConfidenceColor, getPriorityColor } from '@/lib/utils';
 
 export default function AITriagePage() {
   const [description, setDescription] = useState('');
-  const [result, setResult] = useState<TriageResult | null>(null);
+  const [outcome, setOutcome] = useState<TriageOutcome | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const result = outcome?.result;
 
   const handleTriage = async () => {
     if (!description.trim()) return;
     
     setLoading(true);
     setError(null);
-    setResult(null);
+    setOutcome(null);
 
     try {
       const response = await fetch('/api/ai/triage', {
@@ -24,14 +25,14 @@ export default function AITriagePage() {
         body: JSON.stringify({ description }),
       });
 
-      const data = await response.json();
+      const data: ApiResponse<TriageResult> = await response.json();
 
-      if (!data.success) {
+      if (!data.success || !data.data) {
         setError(data.error || 'Triage failed');
         return;
       }
 
-      setResult(data.data);
+      setOutcome({ result: data.data, cached: data.cached === true });
     } catch {
       setError('Failed to connect to AI service. Make sure GROQ_API_KEY is set in .env.local');
     } finally {
@@ -50,7 +51,7 @@ export default function AITriagePage() {
     <div>
       <h1 className="text-2xl font-bold text-slate-900 mb-2">🤖 AI Service Request Triage</h1>
       <p className="text-slate-600 mb-6">
-        Powered by Groq (llama-3.1-8b-instant). Enter a service request description and AI will
+        Powered by Groq (openai/gpt-oss-20b). Enter a service request description and AI will
         automatically categorize, prioritize, and suggest a response.
       </p>
 
@@ -101,9 +102,16 @@ export default function AITriagePage() {
         <div>
           {result ? (
             <div className="bg-white rounded-lg shadow-sm border p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-slate-900">Triage Result</h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-semibold text-slate-900">Triage Result</h2>
+                {outcome?.cached && (
+                  <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-gray-100 text-gray-800">
+                    cached
+                  </span>
+                )}
+              </div>
               
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-3">
                 <div className="bg-slate-50 rounded-lg p-3">
                   <p className="text-xs text-slate-500 mb-1">Category</p>
                   <p className="font-medium text-slate-900">
@@ -119,6 +127,12 @@ export default function AITriagePage() {
                 <div className="bg-slate-50 rounded-lg p-3">
                   <p className="text-xs text-slate-500 mb-1">Skill Level</p>
                   <p className="font-medium capitalize text-slate-900">{result.skillLevel}</p>
+                </div>
+                <div className="bg-slate-50 rounded-lg p-3">
+                  <p className="text-xs text-slate-500 mb-1">Confidence</p>
+                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getConfidenceColor(result.confidence)}`}>
+                    {result.confidence === null ? 'n/a' : `${result.confidence}%`}
+                  </span>
                 </div>
               </div>
 

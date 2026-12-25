@@ -1,5 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { triageServiceRequest } from '@/lib/groq';
+
+const triageRequestSchema = z.object(
+  {
+    description: z
+      .string({
+        error: (issue) =>
+          issue.input === undefined
+            ? 'Description is required'
+            : 'Description must be a string',
+      })
+      .trim()
+      .min(1, 'Description is required')
+      .max(5000, 'Description too long (max 5000 characters)'),
+  },
+  { error: 'Request body must be a JSON object' }
+);
+
+function badRequest(issues: { path: string; message: string }[]) {
+  return NextResponse.json(
+    { success: false, error: issues[0].message, issues },
+    { status: 400 }
+  );
+}
 
 // ⚠️ DELIBERATE VULNERABILITY — Session 10 Security Exercise
 // No rate limiting on this endpoint. An attacker could exhaust
@@ -7,26 +31,26 @@ import { triageServiceRequest } from '@/lib/groq';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { description } = body;
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return badRequest([{ path: '', message: 'Invalid JSON in request body' }]);
+    }
 
-    if (!description || typeof description !== 'string') {
-      return NextResponse.json(
-        { success: false, error: 'Description is required' },
-        { status: 400 }
+    const parsed = triageRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return badRequest(
+        parsed.error.issues.map((issue) => ({
+          path: issue.path.join('.'),
+          message: issue.message,
+        }))
       );
     }
 
-    if (description.length > 5000) {
-      return NextResponse.json(
-        { success: false, error: 'Description too long (max 5000 characters)' },
-        { status: 400 }
-      );
-    }
+    const { result, cached } = await triageServiceRequest(parsed.data.description);
 
-    const result = await triageServiceRequest(description);
-
-    return NextResponse.json({ success: true, data: result });
+    return NextResponse.json({ success: true, data: result, cached });
   } catch (error: unknown) {
     // ⚠️ DELIBERATE VULNERABILITY — Session 10 Security Exercise
     // Verbose error messages expose internal details (stack traces, API keys in errors)
