@@ -1,16 +1,8 @@
 /**
  * Technician Scheduling Module
  *
- * ⚠️ SESSION 5 BRAINSTORM EXERCISE
- *
- * This module handles technician availability checking and scheduling.
- * It works correctly in most cases but has an intermittent bug that
- * causes ~10% failure rate in production.
- *
- * YOUR TASK: Use Brainstorm mode with Claude to identify and fix the bug.
- *
- * Hint: The bug is related to timezone handling. Think about what happens
- * when checking availability across midnight boundaries.
+ * Handles technician availability checking and scheduling.
+ * The midnight-crossing bug in isTechnicianAvailable was fixed (TRA-8).
  */
 
 interface TimeSlot {
@@ -26,42 +18,73 @@ interface TechSchedule {
 }
 
 /**
+ * "Local wall-clock" number for a Date in the given IANA time zone:
+ * the local calendar fields read as if they were UTC. Not a real instant;
+ * only meaningful for comparing local times with each other.
+ */
+function toLocalWallClock(date: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+
+  const get = (type: Intl.DateTimeFormatPartTypes): number =>
+    Number(parts.find((p) => p.type === type)?.value ?? '0');
+
+  return Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour') % 24, // guard against "24"
+    get('minute'),
+    get('second')
+  );
+}
+
+/**
  * Check if a technician is available for a given time window.
  *
- * BUG: This function has a subtle timezone race condition.
- * It correctly converts times for most cases, but fails when:
- * - The requested time spans midnight in the technician's local timezone
- * - The server timezone differs from the technician's timezone
- * - DST transitions occur during the requested window
- *
- * The bug manifests as technicians being incorrectly marked as "available"
- * when they are actually off-duty, or "unavailable" when they are free.
+ * The window must fit inside one occurrence of the working-hours shift on the
+ * technician's local wall clock, with second precision. Overnight shifts
+ * (start > end, e.g. 22-6) are supported; end hour 24 means midnight; equal
+ * start and end hours mean never available. DST follows local-clock rules.
+ * Then booked slots are checked for overlap.
  */
 export function isTechnicianAvailable(
   schedule: TechSchedule,
   requestedStart: Date,
   requestedEnd: Date
 ): boolean {
-  // Convert requested times to technician's local timezone
-  const localStart = convertToTimezone(requestedStart, schedule.timezone);
-  const localEnd = convertToTimezone(requestedEnd, schedule.timezone);
+  // Real instants: a DST fall-back window can end earlier on the local clock.
+  if (requestedEnd.getTime() <= requestedStart.getTime()) {
+    return false;
+  }
 
-  // Check if the requested time falls within working hours
-  const startHour = localStart.getHours();
-  const endHour = localEnd.getHours();
+  const { start: s, end: e } = schedule.workingHours;
+  if (s === e) {
+    return false;
+  }
 
-  // 🐛 BUG: This comparison fails when the time window crosses midnight
-  // For example, if working hours are 8-17 and request is 23:00-01:00,
-  // startHour=23 and endHour=1. The check below incorrectly passes
-  // because it doesn't handle the midnight wraparound.
-  if (startHour < schedule.workingHours.start || endHour > schedule.workingHours.end) {
-    // 🐛 BUG: When endHour < startHour (crosses midnight), this condition
-    // evaluates incorrectly. endHour=1 is NOT > 17, so it passes!
-    if (endHour < startHour) {
-      // Developer thought this handles midnight crossing, but it actually
-      // allows scheduling outside working hours
-      return true; // 🐛 Should return false — technician is off duty!
-    }
+  const ws = toLocalWallClock(requestedStart, schedule.timezone);
+  const we = toLocalWallClock(requestedEnd, schedule.timezone);
+
+  const dayMs = 86_400_000;
+  const hourMs = 3_600_000;
+  const startDay = Math.floor(ws / dayMs) * dayMs;
+
+  // The shift occurrence may have started today or (overnight) yesterday.
+  const fits = [startDay, startDay - dayMs].some((anchor) => {
+    const shiftStart = anchor + s * hourMs;
+    const shiftEnd = e > s ? anchor + e * hourMs : anchor + dayMs + e * hourMs;
+    return shiftStart <= ws && we <= shiftEnd;
+  });
+  if (!fits) {
     return false;
   }
 
@@ -77,6 +100,8 @@ export function isTechnicianAvailable(
 
 /**
  * Find the next available time slot for a technician.
+ *
+ * Known issue: still double-converts time zones (TRA-11).
  */
 export function findNextAvailableSlot(
   schedule: TechSchedule,
