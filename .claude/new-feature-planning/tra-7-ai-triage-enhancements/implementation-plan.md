@@ -1,12 +1,12 @@
 # TRA-7: AI triage enhancements
 
-Status: **approved** (2026-12-24), in progress · Branch: `feature/TRA-7-ai-triage-enhancements`
+Status: **approved** (2026-12-24), merged (2026-12-25) · Branch: `feature/TRA-7-ai-triage-enhancements`
 Sources: Linear TRA-7, [exercise 2](../../../exercises/session-5/exercise-2-implement.md). The Coda Requirements page is empty.
 
 ## Scope
 
 - **In:** 1 Zod validation, 2 response cache, 3 confidence score.
-- **Out, to a follow-up issue:** 4 history, 5 batch endpoint.
+- **Out, to TRA-10:** 4 history, 5 batch endpoint.
 - **Out, Session 10 material that stays as it is:** no rate limiting, verbose 500 errors with stack trace, both in [route.ts](../../../src/app/api/ai/triage/route.ts).
 
 ## Architecture
@@ -65,8 +65,8 @@ page.tsx (client) → POST /api/ai/triage → triageServiceRequest() → cache h
 - [x] 3. `npm run lint`, `npm run build`, API check with `curl`: valid, repeated, empty, too long, malformed JSON
 - [x] 4. UI check (you): examples, same text twice, text over 5000 characters. Empty text can't be sent from the page because the button is disabled, so step 3 covers it.
 - [x] 5. `/ReviewCode` on the route and `groq.ts`; fix Critical, High and Medium, except the Session 10 items above
-- [ ] 6. `← next` PR → merge, TRA-7 → Done, follow-up issue for 4 and 5
-- [ ] 7. `/EndSession`
+- [x] 6. PR → merge, TRA-7 → Done, follow-up issue for 4 and 5
+- [x] 7. `/EndSession`
 
 ## Progress log
 
@@ -75,3 +75,4 @@ page.tsx (client) → POST /api/ai/triage → triageServiceRequest() → cache h
 - 2026-12-24: API chunk done. Lint, type check and build pass. API checks pass: valid, repeated (cache hit), near-limit, empty, blank, missing, wrong type, `null`, malformed, too long. Model switched, not in the original plan. Not exercised: TTL expiry, eviction at 100 entries, an invalid AI reply end to end.
 - 2026-12-24: model switch approved. UI chunk done; lint and build pass. Not checked visually.
 - 2026-12-25: UI check done by the user. Code review: 0 Critical, 0 High, 1 Medium (fixed), 2 Low (open), see [report](../../../docs/reports/code-review-2026-12-25.md). An invalid AI reply is now tested end to end with a stub.
+- 2026-12-25: merged via PR #2 (`8be55a7`). TRA-7 → Done; history, batch, L1 and L2 → TRA-10.
