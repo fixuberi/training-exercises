@@ -63,9 +63,9 @@ page.tsx (client) → POST /api/ai/triage → triageServiceRequest() → cache h
 - [x] 1. API chunk: types, cache, groq, route (`api-route-designer`, Sonnet)
 - [x] 2. UI chunk: badge, cached label, model name in the page text (`react-component-writer`, Sonnet)
 - [x] 3. `npm run lint`, `npm run build`, API check with `curl`: valid, repeated, empty, too long, malformed JSON
-- [ ] 4. `← next` UI check (you): examples, same text twice, text over 5000 characters. Empty text can't be sent from the page because the button is disabled, so step 3 covers it.
-- [ ] 5. `/ReviewCode` on the route and `groq.ts`; fix Critical, High and Medium, except the Session 10 items above
-- [ ] 6. PR → merge, TRA-7 → Done, follow-up issue for 4 and 5
+- [x] 4. UI check (you): examples, same text twice, text over 5000 characters. Empty text can't be sent from the page because the button is disabled, so step 3 covers it.
+- [x] 5. `/ReviewCode` on the route and `groq.ts`; fix Critical, High and Medium, except the Session 10 items above
+- [ ] 6. `← next` PR → merge, TRA-7 → Done, follow-up issue for 4 and 5
 - [ ] 7. `/EndSession`
 
 ## Progress log
@@ -74,3 +74,4 @@ page.tsx (client) → POST /api/ai/triage → triageServiceRequest() → cache h
 - 2026-12-24: Q1–Q6 approved as recommended; API chunk started.
 - 2026-12-24: API chunk done. Lint, type check and build pass. API checks pass: valid, repeated (cache hit), near-limit, empty, blank, missing, wrong type, `null`, malformed, too long. Model switched, not in the original plan. Not exercised: TTL expiry, eviction at 100 entries, an invalid AI reply end to end.
 - 2026-12-24: model switch approved. UI chunk done; lint and build pass. Not checked visually.
+- 2026-12-25: UI check done by the user. Code review: 0 Critical, 0 High, 1 Medium (fixed), 2 Low (open), see [report](../../../docs/reports/code-review-2026-12-25.md). An invalid AI reply is now tested end to end with a stub.

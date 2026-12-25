@@ -101,8 +101,14 @@ Consider safety implications, code compliance, business impact, and technical co
     throw new Error('No response from AI model');
   }
 
-  const result = triageReplySchema.parse(JSON.parse(content));
-  cacheTriage(description, result);
+  const reply = triageReplySchema.safeParse(JSON.parse(content));
+  if (!reply.success) {
+    // Log the details here: the route sends error messages to the client
+    console.error('Invalid triage reply:', reply.error.issues);
+    throw new Error('AI returned an unusable triage result. Please try again.');
+  }
 
-  return { result, cached: false };
+  cacheTriage(description, reply.data);
+
+  return { result: reply.data, cached: false };
 }
