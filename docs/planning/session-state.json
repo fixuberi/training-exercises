@@ -1,17 +1,18 @@
 {
   "schemaVersion": "1.0.0",
   "session": {
-    "id": "session-2026-12-24-1801",
-    "startedAt": "2026-12-24T18:01:36+02:00",
-    "lastActivity": "2026-12-25T15:30:09+02:00",
+    "id": "session-2026-12-25-1538",
+    "startedAt": "2026-12-25T15:38:50+02:00",
+    "lastActivity": "2026-12-25T17:10:12+02:00",
     "status": "ended",
-    "focus": "homework",
-    "endedAt": "2026-12-25T15:30:09+02:00"
+    "focus": "bug",
+    "budget": "1h",
+    "endedAt": "2026-12-25T17:10:12+02:00"
   },
   "work": {
     "currentTask": {
-      "issueId": "TRA-8",
-      "title": "Exercise 3: Fix midnight-crossing scheduling bug"
+      "issueId": "TRA-5",
+      "title": "Session 5 homework: write TRA-6/7/8 columns in homework/session-05.md"
     },
     "inProgress": [
       {
@@ -31,15 +32,21 @@
         "title": "Exercise 2: Implement AI Triage enhancements",
         "commit": "8be55a7",
         "branch": "feature/TRA-7-ai-triage-enhancements"
+      },
+      {
+        "issueId": "TRA-8",
+        "title": "Exercise 3: Fix midnight-crossing scheduling bug",
+        "commit": "e879311",
+        "branch": "fix/TRA-8-midnight-crossing"
       }
     ],
     "blocked": []
   },
   "git": {
-    "branch": "main",
+    "branch": "feature/TRA-8-session-docs",
     "uncommittedAtStart": 0,
-    "commitsThisSession": 2,
-    "lastCommit": "8be55a7"
+    "commitsThisSession": 4,
+    "lastCommit": "e879311"
   },
   "blockers": [],
   "decisions": [
@@ -72,6 +79,31 @@
       "description": "AI model is openai/gpt-oss-20b",
       "rationale": "Groq retired llama-3.1-8b-instant on 2026-08-16 and names this replacement",
       "relatedTask": "TRA-7"
+    },
+    {
+      "description": "Hinted one-line fix rejected: 23:00-01:00 never reached that branch",
+      "rationale": "Verified with a probe script",
+      "relatedTask": "TRA-8"
+    },
+    {
+      "description": "Availability uses approach C prime: request must fit one shift occurrence on the local wall clock (overnight shifts, second precision, end 24 = midnight, end > start in real instants)",
+      "rationale": "Approach B left night-shift, reversed-window, seconds and end-24 gaps; user asked to fix them",
+      "relatedTask": "TRA-8"
+    },
+    {
+      "description": "Equal working hours (e.g. 8-8) mean never available",
+      "rationale": "User answer Q5",
+      "relatedTask": "TRA-8"
+    },
+    {
+      "description": "findNextAvailableSlot double conversion left for TRA-11",
+      "rationale": "User answer Q1; fit the 1h budget",
+      "relatedTask": "TRA-8"
+    },
+    {
+      "description": "Vitest 3.x added as the test runner (npm test)",
+      "rationale": "Claude decided, as the user asked; 4/5 need @types/node >= 22",
+      "relatedTask": "TRA-8"
     }
   ],
   "notes": [
@@ -98,6 +130,10 @@
     {
       "sessionId": "session-2026-12-24-1801",
       "content": "TRA-7: validation, cache, confidence merged (PR #2); history + batch → TRA-10. Next: TRA-8 (Brainstorm) on fix/TRA-8-midnight-crossing. homework/session-05.md needs the TRA-6 and TRA-7 columns; H1 in homework/session-04.md is still unmeasured. Cache expiry and eviction are untested."
+    },
+    {
+      "sessionId": "session-2026-12-25-1538",
+      "content": "TRA-8: midnight-crossing fix + scenario check + checklist (PR #4, merged e879311). TRA-8 Done; TRA-11 created. 29 Vitest tests pass under TZ=UTC and TZ=Asia/Tokyo. Next: homework/session-05.md (TRA-6/7/8 columns), then TRA-11. H1 candidate: this StartSession took about 5 min (two Linear filter retries; project filter is {$is: id}). Install npm packages with --registry=https://registry.npmjs.org/."
     }
   ],
   "mcpConnections": {

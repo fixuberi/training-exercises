@@ -66,10 +66,11 @@ Defaults, not asked: `end*60` is inclusive (a job may end at 17:00). `workingHou
 - [x] `npm test` 29/29 under TZ=UTC and TZ=Asia/Tokyo; lint and build clean
 - [x] Update TRA-8 in Linear with C′
 - [x] Commit (Vitest setup, fix + tests, plan, team checklist) and open PR
-- [ ] User review and merge ← next
+- [x] User review and merge: PR #4 (`e879311`); TRA-8 Done in Linear
 
 ## Progress log
 
 - 2026-12-25: branch created; root cause verified; the hint fix is shown to be insufficient; bug 3 found.
 - 2026-12-25: Q1–Q4 answered; approach B implemented and probe-verified; TRA-11 filed. After the fix, `findNextAvailableSlot` returns null for Tokyo on a UTC server, because the double-converted slots are now correctly rejected (TRA-11).
 - 2026-12-25: B left gaps (night shifts, reversed/zero-length windows, seconds, end 24). Replaced by C′ with Vitest scenario tests. Vitest 4/5 need `@types/node` ≥ 22, so 3.x was pinned.
+- 2026-12-25: PR #4 merged; TRA-8 Done. Session closed.
