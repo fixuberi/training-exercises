@@ -1,7 +1,7 @@
 /**
  * Groq AI Client for Service Request Triage
  *
- * This module integrates with Groq's free-tier API using llama-3.1-8b-instant
+ * This module integrates with Groq's free-tier API using openai/gpt-oss-20b
  * to automatically categorize and prioritize service requests.
  *
  * ⭐ SESSION 5 EXERCISE: Students will implement the triageServiceRequest function
@@ -14,7 +14,19 @@
  */
 
 import Groq from 'groq-sdk';
-import { TriageResult } from '@/types';
+import { z } from 'zod';
+import { cacheTriage, getCachedTriage } from '@/lib/triage-cache';
+import { TriageOutcome } from '@/types';
+
+const triageReplySchema = z.object({
+  category: z.enum(['electrical', 'plumbing', 'hvac', 'structural', 'safety', 'general']),
+  priority: z.enum(['emergency', 'urgent', 'routine', 'low']),
+  skillLevel: z.enum(['junior', 'mid', 'senior', 'specialist']),
+  suggestedResponse: z.string().trim().min(1),
+  reasoning: z.string().trim().min(1),
+  // A bad confidence must not discard an otherwise usable result
+  confidence: z.number().int().min(0).max(100).nullable().catch(null),
+});
 
 let groqClient: Groq | null = null;
 
@@ -40,12 +52,21 @@ function getGroqClient(): Groq {
  * - skillLevel: junior, mid, senior, specialist
  * - suggestedResponse: Customer-friendly acknowledgment
  * - reasoning: Why the AI made this categorization
+ * - confidence: integer 0-100, or null if the AI gave no valid value
  *
- * Uses Groq's llama-3.1-8b-instant (free tier: 30 RPM, 14,400 RPD)
+ * Identical descriptions are served from the cache (`cached: true`).
+ * Throws if the AI reply fails validation; only valid results are cached.
+ *
+ * Uses Groq's openai/gpt-oss-20b (limits: https://console.groq.com/settings/limits)
  */
 export async function triageServiceRequest(
   description: string
-): Promise<TriageResult> {
+): Promise<TriageOutcome> {
+  const cachedResult = getCachedTriage(description);
+  if (cachedResult) {
+    return { result: cachedResult, cached: true };
+  }
+
   const groq = getGroqClient();
 
   const completion = await groq.chat.completions.create({
@@ -60,6 +81,7 @@ Return a JSON object with these fields:
 - "skillLevel": one of "junior" (basic tasks), "mid" (standard repairs), "senior" (complex diagnostics), "specialist" (licensed/certified required)
 - "suggestedResponse": A professional, empathetic customer acknowledgment message (2-3 sentences)
 - "reasoning": Brief explanation of why you chose this categorization (1-2 sentences)
+- "confidence": how confident you are in this classification, as an integer from 0 to 100 (for example 85, never a fraction such as 0.85)
 
 Consider safety implications, code compliance, business impact, and technical complexity.`,
       },
@@ -68,7 +90,7 @@ Consider safety implications, code compliance, business impact, and technical co
         content: `Triage this service request:\n\n${description}`,
       },
     ],
-    model: 'llama-3.1-8b-instant',
+    model: 'openai/gpt-oss-20b',
     temperature: 0.3,
     max_tokens: 500,
     response_format: { type: 'json_object' },
@@ -79,5 +101,8 @@ Consider safety implications, code compliance, business impact, and technical co
     throw new Error('No response from AI model');
   }
 
-  return JSON.parse(content) as TriageResult;
+  const result = triageReplySchema.parse(JSON.parse(content));
+  cacheTriage(description, result);
+
+  return { result, cached: false };
 }
