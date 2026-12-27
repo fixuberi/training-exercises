@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { MAX_BATCH_SIZE } from '@/types';
 
-const MAX_BATCH_SIZE = 10;
 const NOT_AN_OBJECT = 'Request body must be a JSON object';
 
 const descriptionSchema = z

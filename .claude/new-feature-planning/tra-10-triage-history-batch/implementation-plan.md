@@ -25,7 +25,7 @@ page.tsx ─ single → POST /api/ai/triage ───────┐
 | `src/lib/triage-request.ts` (new) | Request schemas, JSON parsing and the 400 response, shared by both routes |
 | `src/app/api/ai/triage/route.ts` | Import the shared schema; behaviour unchanged |
 | `src/app/api/ai/triage/batch/route.ts` (new) | Batch endpoint |
-| `src/app/ai-triage/` | Batch mode, history panel; split the result card out of `page.tsx` |
+| `src/app/ai-triage/` | `page.tsx` owns state and requests; `_components/` holds the mode switch, inputs, batch results, history and result card |
 | `tailwind.config.ts` | Add `./src/lib/**` to `content` |
 | `vitest.config.ts` (new) | Resolves `@/` imports in tests |
 
@@ -48,9 +48,9 @@ page.tsx ─ single → POST /api/ai/triage ───────┐
 
 - [x] 0. Q1–Q4 answered, plan approved
 - [x] 1. API chunk: types, L1, L2, shared schema, batch route, Vitest tests with Groq stubbed (`api-route-designer`, Sonnet)
-- [ ] 2. UI chunk: history panel, batch mode, Tailwind config (`react-component-writer`, Sonnet) `← next`
-- [ ] 3. `npm test`, `npm run lint`, `npm run build`, `curl` checks of the batch route
-- [ ] 4. UI check (user)
+- [x] 2. UI chunk: history panel, batch mode, Tailwind config (`react-component-writer`, Sonnet)
+- [x] 3. `npm test`, `npm run lint`, `npm run build`, `curl` checks of the batch route
+- [ ] 4. UI check (user) `← next`
 - [ ] 5. `/ReviewCode`, fix findings, PR
 
 If time runs out, stop after step 1: it can be merged alone.
@@ -61,3 +61,5 @@ If time runs out, stop after step 1: it can be merged alone.
 - 2026-12-27: Q1–Q4 answered as recommended; plan approval pending.
 - 2026-12-27: plan approved; branch created from `main` (`f698477`); API chunk started.
 - 2026-12-27: API chunk done and diff reviewed. 59 tests (30 new), lint, type check and build pass. Not tested: real Groq calls, `curl` (step 3). For the UI chunk: the limit of 10 is private to `triage-request.ts`, a server module; the page needs it from a shared place.
+- 2026-12-27: API chunk reviewed by the user and committed (`a1b0b34`); UI chunk started.
+- 2026-12-27: UI chunk done and diff reviewed; `MAX_BATCH_SIZE` moved to `src/types`. 59 tests, lint, type check and build pass. `curl` against real Groq passes: valid, duplicate (cached), blank item, empty, 11 items, malformed JSON. The UI has no automated tests; user check pending.

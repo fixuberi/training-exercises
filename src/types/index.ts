@@ -2,6 +2,8 @@ export const CATEGORIES = ['electrical', 'plumbing', 'hvac', 'structural', 'safe
 export const PRIORITIES = ['emergency', 'urgent', 'routine', 'low'] as const;
 export const SKILL_LEVELS = ['junior', 'mid', 'senior', 'specialist'] as const;
 
+export const MAX_BATCH_SIZE = 10;
+
 export type Category = (typeof CATEGORIES)[number];
 export type Priority = (typeof PRIORITIES)[number];
 export type SkillLevel = (typeof SKILL_LEVELS)[number];
