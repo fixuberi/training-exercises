@@ -16,12 +16,20 @@
 import Groq from 'groq-sdk';
 import { z } from 'zod';
 import { cacheTriage, getCachedTriage } from '@/lib/triage-cache';
-import { TriageOutcome } from '@/types';
+import { CATEGORIES, PRIORITIES, SKILL_LEVELS, TriageOutcome } from '@/types';
+
+// The model sometimes varies the case or padding of an otherwise valid value
+function lenientEnum<const T extends readonly [string, ...string[]]>(values: T) {
+  return z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
+    z.enum(values)
+  );
+}
 
 const triageReplySchema = z.object({
-  category: z.enum(['electrical', 'plumbing', 'hvac', 'structural', 'safety', 'general']),
-  priority: z.enum(['emergency', 'urgent', 'routine', 'low']),
-  skillLevel: z.enum(['junior', 'mid', 'senior', 'specialist']),
+  category: lenientEnum(CATEGORIES),
+  priority: lenientEnum(PRIORITIES),
+  skillLevel: lenientEnum(SKILL_LEVELS),
   suggestedResponse: z.string().trim().min(1),
   reasoning: z.string().trim().min(1),
   // A bad confidence must not discard an otherwise usable result

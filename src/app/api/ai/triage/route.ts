@@ -1,29 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 import { triageServiceRequest } from '@/lib/groq';
-
-const triageRequestSchema = z.object(
-  {
-    description: z
-      .string({
-        error: (issue) =>
-          issue.input === undefined
-            ? 'Description is required'
-            : 'Description must be a string',
-      })
-      .trim()
-      .min(1, 'Description is required')
-      .max(5000, 'Description too long (max 5000 characters)'),
-  },
-  { error: 'Request body must be a JSON object' }
-);
-
-function badRequest(issues: { path: string; message: string }[]) {
-  return NextResponse.json(
-    { success: false, error: issues[0].message, issues },
-    { status: 400 }
-  );
-}
+import { parseRequest, triageRequestSchema } from '@/lib/triage-request';
 
 // ⚠️ DELIBERATE VULNERABILITY — Session 10 Security Exercise
 // No rate limiting on this endpoint. An attacker could exhaust
@@ -31,22 +8,8 @@ function badRequest(issues: { path: string; message: string }[]) {
 
 export async function POST(request: NextRequest) {
   try {
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return badRequest([{ path: '', message: 'Invalid JSON in request body' }]);
-    }
-
-    const parsed = triageRequestSchema.safeParse(body);
-    if (!parsed.success) {
-      return badRequest(
-        parsed.error.issues.map((issue) => ({
-          path: issue.path.join('.'),
-          message: issue.message,
-        }))
-      );
-    }
+    const parsed = await parseRequest(request, triageRequestSchema);
+    if (!parsed.ok) return parsed.response;
 
     const { result, cached } = await triageServiceRequest(parsed.data.description);
 
