@@ -1,13 +1,13 @@
 {
   "schemaVersion": "1.0.0",
   "session": {
-    "id": "session-2026-12-27-2133",
-    "startedAt": "2026-12-27T21:33:29+02:00",
-    "lastActivity": "2026-12-27T22:08:52+02:00",
+    "id": "session-2026-12-27-2243",
+    "startedAt": "2026-12-27T22:43:20+02:00",
+    "lastActivity": "2026-12-27T23:55:00+02:00",
     "status": "ended",
-    "focus": "feature",
+    "focus": "bug",
     "budget": null,
-    "endedAt": "2026-12-27T22:08:52+02:00"
+    "endedAt": "2026-12-27T23:55:00+02:00"
   },
   "work": {
     "currentTask": {
@@ -51,15 +51,21 @@
         "title": "Sortable columns for Service Requests table",
         "commit": "bd71676",
         "branch": "feature/TRA-12-sortable-columns"
+      },
+      {
+        "issueId": "TRA-18",
+        "title": "Add Zod Validation to API Routes",
+        "commit": "eba750d",
+        "branch": "fix/TRA-18-zod-validation"
       }
     ],
     "blocked": []
   },
   "git": {
-    "branch": "feature/TRA-12-session-docs",
+    "branch": "feature/TRA-18-session-docs",
     "uncommittedAtStart": 0,
-    "commitsThisSession": 3,
-    "lastCommit": "bd71676"
+    "commitsThisSession": 1,
+    "lastCommit": "eba750d"
   },
   "blockers": [],
   "decisions": [
@@ -152,6 +158,26 @@
       "description": "The Service Requests page is a client component that fetches the API",
       "rationale": "The exercise README asks for it; the user approved the spec with the server-component alternative listed",
       "relatedTask": "TRA-12"
+    },
+    {
+      "description": "Of the Session 10 vulnerabilities, only \"No validation of required fields\" is fixed; the others stay",
+      "rationale": "User approved the recommendation; TRA-18 covers that one",
+      "relatedTask": "TRA-18"
+    },
+    {
+      "description": "POST requires title, description and location; defaults apply only to missing fields; empty values return 400, also for GET filters",
+      "rationale": "User approved the recommendations; matches ?sortBy=",
+      "relatedTask": "TRA-18"
+    },
+    {
+      "description": "POST /api/service-requests does not use parseRequest: malformed JSON still returns 500 with the stack",
+      "rationale": "Keeps the Session 10 stack-trace exercise reachable",
+      "relatedTask": "TRA-18"
+    },
+    {
+      "description": "Status filters validate against STATUSES from service-request-sort.ts, not the ServiceRequest type",
+      "rationale": "The type does not match the seed data",
+      "relatedTask": "TRA-18"
     }
   ],
   "notes": [
@@ -190,6 +216,10 @@
     {
       "sessionId": "session-2026-12-27-2133",
       "content": "Completed sortable columns (TRA-12). Logged inline AI triage to backlog (TRA-13). Resuming after lunch. TRA-12 merged via PR #8 (bd71676), Done. 99 Vitest tests pass; header clicks and loading states have none. Next: Session 6 README step 1.7 (/GenerateTests for the page and the API route), then Section 2 (Zod validation bug, not logged yet; /api/ai/triage is already fixed, so leave it out). TRA-13 (High, unassigned) was logged from a parallel session and split into TRA-14 to TRA-17; check its items marked (inferred) first. Start TRA-13 from an updated main."
+    },
+    {
+      "sessionId": "session-2026-12-27-2243",
+      "content": "Procedure B: TRA-18 Zod validation fixed in a worktree, reviewed before and after; SQL-injection scenario reviewed on a scratch branch. TRA-18 merged via PR #10 (eba750d), Done; 159 Vitest tests pass. Next: Session 6 README step 1.7 (/GenerateTests), then Section 3 (TRA-13), from an updated main. Not logged in Linear: single triage route has no Groq timeout or cancellation (Medium); share the 400 helper with triage-request.ts, move STATUSES to src/types, test that q is not cut short (Low). npm run lint fails inside a nested worktree; run it in the main folder."
     }
   ],
   "mcpConnections": {
