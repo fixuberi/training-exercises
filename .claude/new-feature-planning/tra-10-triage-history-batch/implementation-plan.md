@@ -1,6 +1,6 @@
 # TRA-10: triage history, batch endpoint, review findings
 
-Status: **approved** (2026-12-27) · Branch: `feature/TRA-10-triage-history-batch` from `main`
+Status: **approved** (2026-12-27), merged (2026-12-27) · Branch: `feature/TRA-10-triage-history-batch` from `main`
 Sources: Linear TRA-10, [exercise 2](../../../exercises/session-5/exercise-2-implement.md), [TRA-7 plan](../tra-7-ai-triage-enhancements/implementation-plan.md), [TRA-7 review](../../../docs/reports/code-review-2026-12-25.md). The Coda Requirements page is empty.
 
 ## Scope
@@ -52,7 +52,8 @@ page.tsx ─ single → POST /api/ai/triage ───────┐
 - [x] 3. `npm test`, `npm run lint`, `npm run build`, `curl` checks of the batch route
 - [x] 4. UI check (user)
 - [x] 5. `/ReviewCode`, fix findings, PR
-- [ ] 6. Browser look at M1 and L1, merge (user); TRA-10 → Done `← next`
+- [x] 6. Browser look at M1 and L1 (user)
+- [x] 7. Merge (user); TRA-10 → Done
 
 If time runs out, stop after step 1: it can be merged alone.
 
@@ -67,3 +68,5 @@ If time runs out, stop after step 1: it can be merged alone.
 - 2026-12-27: UI chunk committed (`6ae573f`); UI check done by the user; code review started.
 - 2026-12-27: code review done: 0 Critical, 0 High, 1 Medium, 5 Low, all open, see [report](../../../docs/reports/code-review-2026-12-27.md).
 - 2026-12-27: all 6 review findings fixed and verified (68 tests, disconnect and 401 against a stub); M1 and L1 need a browser look before merging. PR opened.
+- 2026-12-27: M1 and L1 UI check done by the user.
+- 2026-12-27: merged via PR #6 (`fc8a186`); TRA-10 → Done.

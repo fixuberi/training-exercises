@@ -1,13 +1,13 @@
 # Current Development State
 
-> Last Updated: 2026-12-25T17:10:00+02:00
-> Session: session-2026-12-25-1538
+> Last Updated: 2026-12-27T21:30:09+02:00
+> Session: session-2026-12-27-2006
 
 ## Active Work
 
 ### In Progress
 <!-- Currently active tasks -->
-- TRA-5 Session 5: Assisted Coding Fundamentals (parent of TRA-6–11). Exercises 1–3 are done; the homework write-up is pending.
+- None
 
 ### Blocked
 <!-- Tasks waiting on dependencies or decisions -->
@@ -20,18 +20,19 @@
 - Session 4 homework: `homework/session-04.md` (`85b8f23`)
 - **TRA-7 Exercise 2 is done** (merged via PR #2, `8be55a7`): validation, 5-minute cache, confidence score, new Groq model.
 - **TRA-8 Exercise 3 is done** (merged via PR #4, `e879311`). Availability is now checked against one shift occurrence on the local clock: overnight shifts work, times are compared to the second, reversed windows are rejected, and DST is safe. Vitest was added with 29 scenario tests, plus `knowledge/team/scheduling-time-checklist.md`.
+- **TRA-10 is done** (merged via PR #6, `fc8a186`): batch triage endpoint and UI, in-memory history, TRA-7 review findings. 68 Vitest tests. Review: `docs/reports/code-review-2026-12-27.md`.
+- **TRA-5 Session 5 is done**, including `homework/session-05.md` (`f698477`).
 
 ## Next Priorities
 
-1. `homework/session-05.md`: write the TRA-6, TRA-7 and TRA-8 columns
-2. TRA-11 Follow-up: `findNextAvailableSlot` double-converts time zones (Backlog, Low)
-3. TRA-10 Follow-up: triage history, batch endpoint, TRA-7 review findings (Backlog, Low)
-4. TRA-9 Follow-up: hardening findings from the TRA-6 review (Backlog, Low)
+1. TRA-11 Follow-up: `findNextAvailableSlot` double-converts time zones (Backlog, Low)
+2. TRA-9 Follow-up: hardening findings from the TRA-6 review (Backlog, Low)
 
 ## Open Questions
 
 <!-- Decisions or clarifications needed -->
 - H1 in `homework/session-04.md`: the 2026-12-25 `/StartSession` took about 5 minutes of wall time. Record it if that counts.
+- Session 5 Easter egg: ask the instructor which skill was meant.
 
 ## Technical Debt
 
@@ -39,7 +40,7 @@
 - The bugs in `src/lib/legacy/` and `src/app/api/**` are intentional exercise material. Fix them only as part of their exercise. The `src/lib/scheduling.ts` availability bug is fixed (TRA-8).
 - **TRA-11:** `findNextAvailableSlot` builds slot times from shifted wall-clock dates, so it returns wrong slots or `null` when the tech's zone differs from the server's.
 - **TRA-9:** hardening findings for the refactored legacy handler (M2, M5, L1–L6, N1, N2). These are not Session 10 items.
-- **TRA-10:** L1 and L2 from the TRA-7 review, and `tailwind.config` not scanning `src/lib`.
+- The AI triage page and its components have no automated tests.
 - The TRA-7 triage cache's expiry and eviction are untested. Vitest is now available for this.
 
 ## Notes
