@@ -8,7 +8,7 @@ export type SortColumn = (typeof SORT_COLUMNS)[number];
 export type SortOrder = (typeof SORT_ORDERS)[number];
 export type ServiceRequestRow = (typeof seedData)['serviceRequests'][number];
 
-const STATUSES = ['open', 'assigned', 'in-progress', 'completed'] as const;
+export const STATUSES = ['open', 'assigned', 'in-progress', 'completed'] as const;
 
 const RANKS: Partial<Record<SortColumn, readonly string[]>> = {
   priority: PRIORITIES,

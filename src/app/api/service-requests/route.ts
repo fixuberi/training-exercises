@@ -1,16 +1,53 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import seedData from '@/data/seed.json';
-import { SORT_COLUMNS, SORT_ORDERS, sortServiceRequests } from '@/lib/service-request-sort';
+import { SORT_COLUMNS, SORT_ORDERS, STATUSES, sortServiceRequests } from '@/lib/service-request-sort';
+import { CATEGORIES, PRIORITIES } from '@/types';
 
-const sortParamsSchema = z.object({
-  sortBy: z
-    .enum(SORT_COLUMNS, { error: `sortBy must be one of: ${SORT_COLUMNS.join(', ')}` })
-    .optional(),
-  sortOrder: z
-    .enum(SORT_ORDERS, { error: `sortOrder must be one of: ${SORT_ORDERS.join(', ')}` })
-    .default('asc'),
+function oneOf<const T extends readonly [string, ...string[]]>(name: string, values: T) {
+  return z.enum(values, { error: `${name} must be one of: ${values.join(', ')}` });
+}
+
+function text(name: string, emptyMessage = `${name} is required`) {
+  return z
+    .string({
+      error: (issue) =>
+        issue.input === undefined ? `${name} is required` : `${name} must be a string`,
+    })
+    .trim()
+    .min(1, emptyMessage);
+}
+
+const listParamsSchema = z.object({
+  category: oneOf('category', CATEGORIES).optional(),
+  priority: oneOf('priority', PRIORITIES).optional(),
+  status: oneOf('status', STATUSES).optional(),
+  sortBy: oneOf('sortBy', SORT_COLUMNS).optional(),
+  sortOrder: oneOf('sortOrder', SORT_ORDERS).default('asc'),
 });
+
+const createRequestSchema = z.object(
+  {
+    title: text('Title'),
+    description: text('Description'),
+    location: text('Location'),
+    category: oneOf('category', CATEGORIES).default('general'),
+    priority: oneOf('priority', PRIORITIES).default('routine'),
+    reportedBy: text('reportedBy', 'reportedBy cannot be empty').default('Anonymous'),
+  },
+  { error: 'Request body must be a JSON object' }
+);
+
+function badRequest(error: z.ZodError) {
+  const issues = error.issues.map((issue) => ({
+    path: issue.path.join('.'),
+    message: issue.message,
+  }));
+  return NextResponse.json(
+    { success: false, error: issues[0].message, issues },
+    { status: 400 }
+  );
+}
 
 // ⚠️ DELIBERATE VULNERABILITIES — Sessions 5 & 10 Security Exercises
 // This file has intentional security issues for training purposes.
@@ -21,25 +58,15 @@ const sortParamsSchema = z.object({
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get('q');
-  const category = searchParams.get('category');
-  const priority = searchParams.get('priority');
-  const status = searchParams.get('status');
-
-  const sortParams = sortParamsSchema.safeParse({
+  const params = listParamsSchema.safeParse({
+    category: searchParams.get('category') ?? undefined,
+    priority: searchParams.get('priority') ?? undefined,
+    status: searchParams.get('status') ?? undefined,
     sortBy: searchParams.get('sortBy') ?? undefined,
     sortOrder: searchParams.get('sortOrder') ?? undefined,
   });
-  if (!sortParams.success) {
-    const issues = sortParams.error.issues.map((issue) => ({
-      path: issue.path.join('.'),
-      message: issue.message,
-    }));
-    return NextResponse.json(
-      { success: false, error: issues[0].message, issues },
-      { status: 400 }
-    );
-  }
-  const { sortBy, sortOrder } = sortParams.data;
+  if (!params.success) return badRequest(params.error);
+  const { category, priority, status, sortBy, sortOrder } = params.data;
 
   let results = [...seedData.serviceRequests];
 
@@ -76,7 +103,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const parsed = createRequestSchema.safeParse(await request.json());
+    if (!parsed.success) return badRequest(parsed.error);
+    const body = parsed.data;
 
     // ⚠️ VULNERABILITY: No input sanitization
     // XSS could be stored in title, description, notes
@@ -84,17 +113,14 @@ export async function POST(request: NextRequest) {
       id: `SR-${String(seedData.serviceRequests.length + 1).padStart(3, '0')}`,
       title: body.title,
       description: body.description,
-      category: body.category || 'general',
-      priority: body.priority || 'routine',
+      category: body.category,
+      priority: body.priority,
       status: 'open' as const,
       location: body.location,
-      reportedBy: body.reportedBy || 'Anonymous',
+      reportedBy: body.reportedBy,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-
-    // ⚠️ VULNERABILITY: No validation of required fields
-    // Empty titles, descriptions, etc. would be accepted
 
     return NextResponse.json({ success: true, data: newRequest }, { status: 201 });
   } catch (error: unknown) {
