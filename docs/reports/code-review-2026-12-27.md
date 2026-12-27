@@ -30,7 +30,7 @@
 
 ## Not checked
 
-- Screen readers. The page has no automated tests, so M1 and L1 are checked by reading only.
+- Screen readers. The page has no automated tests; the user checked M1 and L1 in the browser.
 
 ## Fix verification
 
