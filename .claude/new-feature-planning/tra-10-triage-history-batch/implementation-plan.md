@@ -52,7 +52,8 @@ page.tsx ─ single → POST /api/ai/triage ───────┐
 - [x] 3. `npm test`, `npm run lint`, `npm run build`, `curl` checks of the batch route
 - [x] 4. UI check (user)
 - [x] 5. `/ReviewCode`, fix findings, PR
-- [ ] 6. Browser look at M1 and L1, merge (user); TRA-10 → Done `← next`
+- [x] 6. Browser look at M1 and L1 (user)
+- [ ] 7. Merge (user); TRA-10 → Done `← next`
 
 If time runs out, stop after step 1: it can be merged alone.
 
@@ -67,3 +68,4 @@ If time runs out, stop after step 1: it can be merged alone.
 - 2026-12-27: UI chunk committed (`6ae573f`); UI check done by the user; code review started.
 - 2026-12-27: code review done: 0 Critical, 0 High, 1 Medium, 5 Low, all open, see [report](../../../docs/reports/code-review-2026-12-27.md).
 - 2026-12-27: all 6 review findings fixed and verified (68 tests, disconnect and 401 against a stub); M1 and L1 need a browser look before merging. PR opened.
+- 2026-12-27: M1 and L1 UI check done by the user.
