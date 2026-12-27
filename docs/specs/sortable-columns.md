@@ -1,6 +1,6 @@
 # Sortable Columns for Service Requests: Specification
 
-> Status: **implemented** 2026-12-27, PR open
+> Status: **implemented**, merged via PR #8 (`bd71676`) 2026-12-27
 > Issue: TRA-12 | PRD: [session-6](../planning/prds/session-6.md) | [Feasibility](../planning/prds/session-6-feasibility.md)
 > Created: 2026-12-27
 

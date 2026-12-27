@@ -1,18 +1,18 @@
 {
   "schemaVersion": "1.0.0",
   "session": {
-    "id": "session-2026-12-27-2006",
-    "startedAt": "2026-12-27T20:06:45+02:00",
-    "lastActivity": "2026-12-27T21:30:09+02:00",
+    "id": "session-2026-12-27-2133",
+    "startedAt": "2026-12-27T21:33:29+02:00",
+    "lastActivity": "2026-12-27T22:08:52+02:00",
     "status": "ended",
     "focus": "feature",
     "budget": null,
-    "endedAt": "2026-12-27T21:30:09+02:00"
+    "endedAt": "2026-12-27T22:08:52+02:00"
   },
   "work": {
     "currentTask": {
-      "issueId": "TRA-11",
-      "title": "Follow-up: findNextAvailableSlot double-converts time zones (from TRA-8)"
+      "issueId": "TRA-13",
+      "title": "Inline AI Priority Triage for Service Requests"
     },
     "inProgress": [],
     "completed": [
@@ -45,15 +45,21 @@
         "title": "Follow-up: AI triage history, batch endpoint and review findings from TRA-7",
         "commit": "fc8a186",
         "branch": "feature/TRA-10-triage-history-batch"
+      },
+      {
+        "issueId": "TRA-12",
+        "title": "Sortable columns for Service Requests table",
+        "commit": "bd71676",
+        "branch": "feature/TRA-12-sortable-columns"
       }
     ],
     "blocked": []
   },
   "git": {
-    "branch": "feature/TRA-10-session-docs",
+    "branch": "feature/TRA-12-session-docs",
     "uncommittedAtStart": 0,
     "commitsThisSession": 3,
-    "lastCommit": "fc8a186"
+    "lastCommit": "bd71676"
   },
   "blockers": [],
   "decisions": [
@@ -126,6 +132,26 @@
       "description": "A batch stops on client disconnect or a missing/rejected Groq key, and starts no items after 60 s",
       "rationale": "Review findings L2 and L3; the user asked to fix the findings",
       "relatedTask": "TRA-10"
+    },
+    {
+      "description": "Session 6 PRD is reconstructed from the exercise README",
+      "rationale": "The Coda original is not readable; the user chose this option",
+      "relatedTask": "TRA-12"
+    },
+    {
+      "description": "All six visible columns are sortable; the default is priority, emergency first; ties go by ID ascending; status sorts in workflow order",
+      "rationale": "User answers Q1-Q4",
+      "relatedTask": "TRA-12"
+    },
+    {
+      "description": "Unknown priority and status values stay last in both directions; invalid sort params return 400; without sortBy the API order is unchanged",
+      "rationale": "Inferred, approved by the user with the spec",
+      "relatedTask": "TRA-12"
+    },
+    {
+      "description": "The Service Requests page is a client component that fetches the API",
+      "rationale": "The exercise README asks for it; the user approved the spec with the server-component alternative listed",
+      "relatedTask": "TRA-12"
     }
   ],
   "notes": [
@@ -160,6 +186,10 @@
     {
       "sessionId": "session-2026-12-27-2006",
       "content": "TRA-10 batch + history merged (PR #6, fc8a186). TRA-10 and TRA-5 Done. 68 Vitest tests pass; the AI triage page has none. To test without Groq quota, set GROQ_BASE_URL to a local stub with a fake key. Next: TRA-11, then TRA-9. Still open: H1 in homework/session-04.md, and the Easter egg question for the instructor."
+    },
+    {
+      "sessionId": "session-2026-12-27-2133",
+      "content": "Completed sortable columns (TRA-12). Logged inline AI triage to backlog (TRA-13). Resuming after lunch. TRA-12 merged via PR #8 (bd71676), Done. 99 Vitest tests pass; header clicks and loading states have none. Next: Session 6 README step 1.7 (/GenerateTests for the page and the API route), then Section 2 (Zod validation bug, not logged yet; /api/ai/triage is already fixed, so leave it out). TRA-13 (High, unassigned) was logged from a parallel session and split into TRA-14 to TRA-17; check its items marked (inferred) first. Start TRA-13 from an updated main."
     }
   ],
   "mcpConnections": {
