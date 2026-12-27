@@ -1,9 +1,11 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ApiResponse, BatchTriageItem } from '@/types';
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));
 
-vi.mock('groq-sdk', () => ({
+vi.mock('groq-sdk', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('groq-sdk')>()),
   default: class {
     chat = { completions: { create } };
   },
@@ -35,15 +37,17 @@ function echo(params: CreateParams) {
 }
 
 // A fresh module graph per test empties the triage cache and the Groq client
-async function post(body: unknown) {
+async function post(body: unknown, signal?: AbortSignal) {
   const { POST } = await import('./route');
   const response = await POST(
     new NextRequest('http://localhost/api/ai/triage/batch', {
       method: 'POST',
       body: typeof body === 'string' ? body : JSON.stringify(body),
+      signal,
     })
   );
-  return { status: response.status, json: await response.json() };
+  const json: ApiResponse<BatchTriageItem[]> = await response.json();
+  return { status: response.status, json };
 }
 
 const items = (count: number) => Array.from({ length: count }, (_, i) => `item ${i}`);
@@ -82,8 +86,8 @@ describe('POST /api/ai/triage/batch: results', () => {
     });
     const { status, json } = await post({ descriptions: ['one', 'bad', 'three'] });
     expect(status).toBe(200);
-    expect(json.data.map((item: { success: boolean }) => item.success)).toEqual([true, false, true]);
-    expect(json.data[1]).toEqual({
+    expect(json.data?.map((item) => item.success)).toEqual([true, false, true]);
+    expect(json.data?.[1]).toEqual({
       success: false,
       error: 'Could not triage this description. Please try again.',
     });
@@ -94,7 +98,7 @@ describe('POST /api/ai/triage/batch: results', () => {
   it('calls Groq once for duplicate descriptions', async () => {
     const { json } = await post({ descriptions: ['Leaking tap', ' leaking   TAP '] });
     expect(create).toHaveBeenCalledTimes(1);
-    expect(json.data.map((item: { cached: boolean }) => item.cached)).toEqual([false, true]);
+    expect(json.data?.map((item) => item.success && item.cached)).toEqual([false, true]);
   });
 
   it('runs items one at a time', async () => {
@@ -151,13 +155,87 @@ describe('POST /api/ai/triage/batch: validation', () => {
   });
 });
 
+const UNAVAILABLE = {
+  success: false,
+  error: 'The AI service is unavailable. Please contact support.',
+};
+const ITEM_FAILED = {
+  success: false,
+  error: 'Could not triage this description. Please try again.',
+};
+
+describe('POST /api/ai/triage/batch: AI service unavailable', () => {
+  it('fails every item without calling Groq when the key is missing', async () => {
+    vi.stubEnv('GROQ_API_KEY', '');
+    const { status, json } = await post({ descriptions: items(3) });
+    expect(status).toBe(200);
+    expect(json).toEqual({ success: true, data: [UNAVAILABLE, UNAVAILABLE, UNAVAILABLE] });
+    expect(create).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([401, 403])('stops after a %i and keeps earlier results', async (code) => {
+    const { APIError } = await import('groq-sdk');
+    create
+      .mockImplementationOnce(async (params: CreateParams) => echo(params))
+      .mockRejectedValue(APIError.generate(code, undefined, 'secret gsk_leak', {}));
+    const { status, json } = await post({ descriptions: ['one', 'two', 'three'] });
+    expect(status).toBe(200);
+    expect(json.data).toEqual([
+      { success: true, data: { ...REPLY, reasoning: 'one' }, cached: false },
+      UNAVAILABLE,
+      UNAVAILABLE,
+    ]);
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(json)).not.toContain('secret');
+  });
+});
+
+describe('POST /api/ai/triage/batch: limits', () => {
+  it('passes the signal, timeout and retry limit to Groq', async () => {
+    await post({ descriptions: ['a'] });
+    expect(create.mock.calls[0][1]).toEqual({
+      signal: expect.any(AbortSignal),
+      timeout: 15_000,
+      maxRetries: 1,
+    });
+  });
+
+  it('stops calling Groq once the request is aborted', async () => {
+    const controller = new AbortController();
+    let inFlight: AbortSignal | undefined;
+    create.mockImplementation(async (_params: CreateParams, options: { signal: AbortSignal }) => {
+      inFlight = options.signal;
+      controller.abort();
+      throw new Error('aborted');
+    });
+    await post({ descriptions: items(3) }, controller.signal);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(inFlight?.aborted).toBe(true);
+  });
+
+  it('does not start items after the deadline', async () => {
+    let now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    create.mockImplementation(async (params: CreateParams) => {
+      now += 30_000;
+      return echo(params);
+    });
+    const { status, json } = await post({ descriptions: items(4) });
+    expect(status).toBe(200);
+    expect(json.data?.map((item) => item.success)).toEqual([true, true, false, false]);
+    expect(json.data?.slice(2)).toEqual([ITEM_FAILED, ITEM_FAILED]);
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('enum values in the AI reply', () => {
   it('accepts mixed case and padding', async () => {
     create.mockResolvedValue(
       completion({ ...REPLY, category: ' Plumbing ', priority: 'URGENT', skillLevel: 'Mid\n' })
     );
     const { json } = await post({ descriptions: ['a'] });
-    expect(json.data[0]).toEqual({ success: true, data: REPLY, cached: false });
+    expect(json.data?.[0]).toEqual({ success: true, data: REPLY, cached: false });
   });
 
   it.each([
@@ -170,6 +248,6 @@ describe('enum values in the AI reply', () => {
   ])('rejects %j', async (override) => {
     create.mockResolvedValue(completion({ ...REPLY, ...override }));
     const { json } = await post({ descriptions: ['a'] });
-    expect(json.data[0].success).toBe(false);
+    expect(json.data?.[0].success).toBe(false);
   });
 });

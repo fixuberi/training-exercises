@@ -1,9 +1,11 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ApiResponse, TriageResult } from '@/types';
 
 const { create } = vi.hoisted(() => ({ create: vi.fn() }));
 
-vi.mock('groq-sdk', () => ({
+vi.mock('groq-sdk', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('groq-sdk')>()),
   default: class {
     chat = { completions: { create } };
   },
@@ -18,12 +20,15 @@ const REPLY = {
   confidence: 70,
 };
 
+type SingleBody = ApiResponse<TriageResult> & { debug?: string };
+
 async function post(body: string) {
   const { POST } = await import('./route');
   const response = await POST(
     new NextRequest('http://localhost/api/ai/triage', { method: 'POST', body })
   );
-  return { status: response.status, json: await response.json() };
+  const json: SingleBody = await response.json();
+  return { status: response.status, json };
 }
 
 beforeEach(() => {
@@ -44,6 +49,33 @@ describe('POST /api/ai/triage', () => {
     const { status, json } = await post(JSON.stringify({ description: 'Change filter' }));
     expect(status).toBe(200);
     expect(json).toEqual({ success: true, data: REPLY, cached: false });
+    // No request options, so the SDK defaults apply
+    expect(create.mock.calls[0][1]).toBeUndefined();
+  });
+
+  it('serves a repeated description from the cache', async () => {
+    const body = JSON.stringify({ description: 'Change filter' });
+    await post(body);
+    const { status, json } = await post(body);
+    expect(status).toBe(200);
+    expect(json).toEqual({ success: true, data: REPLY, cached: true });
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['development', true],
+    ['production', false],
+  ])('returns the real error in a 500 (NODE_ENV %s)', async (nodeEnv, withStack) => {
+    vi.stubEnv('NODE_ENV', nodeEnv);
+    const failure = new Error('Groq exploded');
+    create.mockRejectedValue(failure);
+    const { status, json } = await post(JSON.stringify({ description: 'Change filter' }));
+    expect(status).toBe(500);
+    expect(json).toStrictEqual({
+      success: false,
+      error: 'Groq exploded',
+      ...(withStack && { debug: failure.stack }),
+    });
   });
 
   it.each([

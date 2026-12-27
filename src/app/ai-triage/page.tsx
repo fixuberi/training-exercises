@@ -12,9 +12,17 @@ import TriageResultCard from './_components/TriageResultCard';
 
 const CONNECTION_ERROR = 'Failed to connect to AI service. Make sure GROQ_API_KEY is set in .env.local';
 
-function describeIssue({ path, message }: { path: string; message: string }): string {
+interface BatchLine {
+  text: string;
+  number: number;
+}
+
+function describeIssue(
+  { path, message }: { path: string; message: string },
+  lines: BatchLine[]
+): string {
   const match = /^descriptions\.(\d+)$/.exec(path);
-  return match ? `Description ${Number(match[1]) + 1}: ${message}` : message;
+  return match ? `Line ${lines[Number(match[1])].number}: ${message}` : message;
 }
 
 export default function AITriagePage() {
@@ -22,6 +30,8 @@ export default function AITriagePage() {
   const [selected, setSelected] = useState<TriageEntry | null>(null);
   const [history, setHistory] = useState<TriageEntry[]>([]);
   const lastId = useRef(0);
+  // Bumped by every submit, selection and mode switch, so a late response can tell it is stale
+  const selectionVersion = useRef(0);
 
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,17 +41,28 @@ export default function AITriagePage() {
   const [batchRows, setBatchRows] = useState<BatchRow[]>([]);
   const [batchLoading, setBatchLoading] = useState(false);
   const [batchErrors, setBatchErrors] = useState<string[]>([]);
-  const batchLines = batchText
+  const batchLines: BatchLine[] = batchText
     .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
+    .map((line, i) => ({ text: line.trim(), number: i + 1 }))
+    .filter((line) => line.text);
 
   const nextId = () => `triage-${++lastId.current}`;
+
+  const handleSelect = (entry: TriageEntry) => {
+    selectionVersion.current++;
+    setSelected(entry);
+  };
+
+  const handleModeChange = (next: Mode) => {
+    if (next !== mode) selectionVersion.current++;
+    setMode(next);
+  };
 
   const handleTriage = async () => {
     const submitted = description.trim();
     if (!submitted) return;
 
+    const version = ++selectionVersion.current;
     setLoading(true);
     setError(null);
     setSelected(null);
@@ -67,7 +88,7 @@ export default function AITriagePage() {
         cached: data.cached === true,
         triagedAt: new Date(),
       };
-      setSelected(entry);
+      if (version === selectionVersion.current) setSelected(entry);
       setHistory((previous) => [entry, ...previous]);
     } catch {
       setError(CONNECTION_ERROR);
@@ -77,9 +98,11 @@ export default function AITriagePage() {
   };
 
   const handleBatchTriage = async () => {
-    const descriptions = batchLines;
-    if (descriptions.length === 0 || descriptions.length > MAX_BATCH_SIZE) return;
+    const lines = batchLines;
+    if (lines.length === 0 || lines.length > MAX_BATCH_SIZE) return;
+    const descriptions = lines.map((line) => line.text);
 
+    selectionVersion.current++;
     setBatchLoading(true);
     setBatchErrors([]);
     setBatchRows([]);
@@ -95,7 +118,9 @@ export default function AITriagePage() {
       const data: ApiResponse<BatchTriageItem[]> = await response.json();
 
       if (!data.success || !data.data) {
-        setBatchErrors(data.issues?.map(describeIssue) ?? [data.error || 'Batch triage failed']);
+        setBatchErrors(
+          data.issues?.map((issue) => describeIssue(issue, lines)) ?? [data.error || 'Batch triage failed']
+        );
         return;
       }
 
@@ -131,7 +156,7 @@ export default function AITriagePage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div>
-          <ModeSwitch mode={mode} onChange={setMode} />
+          <ModeSwitch mode={mode} onChange={handleModeChange} />
 
           {mode === 'single' ? (
             <SingleInput
@@ -152,12 +177,12 @@ export default function AITriagePage() {
             />
           )}
 
-          <TriageHistory entries={history} selectedId={selected?.id} onSelect={setSelected} />
+          <TriageHistory entries={history} selectedId={selected?.id} onSelect={handleSelect} />
         </div>
 
         <div>
           {mode === 'batch' && (
-            <BatchResults rows={batchRows} selectedId={selected?.id} onSelect={setSelected} />
+            <BatchResults rows={batchRows} selectedId={selected?.id} onSelect={handleSelect} />
           )}
 
           {selected ? (

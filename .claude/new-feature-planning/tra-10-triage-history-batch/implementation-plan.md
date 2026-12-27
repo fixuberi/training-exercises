@@ -50,8 +50,9 @@ page.tsx ─ single → POST /api/ai/triage ───────┐
 - [x] 1. API chunk: types, L1, L2, shared schema, batch route, Vitest tests with Groq stubbed (`api-route-designer`, Sonnet)
 - [x] 2. UI chunk: history panel, batch mode, Tailwind config (`react-component-writer`, Sonnet)
 - [x] 3. `npm test`, `npm run lint`, `npm run build`, `curl` checks of the batch route
-- [ ] 4. UI check (user) `← next`
-- [ ] 5. `/ReviewCode`, fix findings, PR
+- [x] 4. UI check (user)
+- [x] 5. `/ReviewCode`, fix findings, PR
+- [ ] 6. Browser look at M1 and L1, merge (user); TRA-10 → Done `← next`
 
 If time runs out, stop after step 1: it can be merged alone.
 
@@ -63,3 +64,6 @@ If time runs out, stop after step 1: it can be merged alone.
 - 2026-12-27: API chunk done and diff reviewed. 59 tests (30 new), lint, type check and build pass. Not tested: real Groq calls, `curl` (step 3). For the UI chunk: the limit of 10 is private to `triage-request.ts`, a server module; the page needs it from a shared place.
 - 2026-12-27: API chunk reviewed by the user and committed (`a1b0b34`); UI chunk started.
 - 2026-12-27: UI chunk done and diff reviewed; `MAX_BATCH_SIZE` moved to `src/types`. 59 tests, lint, type check and build pass. `curl` against real Groq passes: valid, duplicate (cached), blank item, empty, 11 items, malformed JSON. The UI has no automated tests; user check pending.
+- 2026-12-27: UI chunk committed (`6ae573f`); UI check done by the user; code review started.
+- 2026-12-27: code review done: 0 Critical, 0 High, 1 Medium, 5 Low, all open, see [report](../../../docs/reports/code-review-2026-12-27.md).
+- 2026-12-27: all 6 review findings fixed and verified (68 tests, disconnect and 401 against a stub); M1 and L1 need a browser look before merging. PR opened.

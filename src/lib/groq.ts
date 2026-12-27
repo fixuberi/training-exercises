@@ -13,7 +13,7 @@
  * 3. Add to .env.local: GROQ_API_KEY=gsk_...
  */
 
-import Groq from 'groq-sdk';
+import Groq, { AuthenticationError, PermissionDeniedError } from 'groq-sdk';
 import { z } from 'zod';
 import { cacheTriage, getCachedTriage } from '@/lib/triage-cache';
 import { CATEGORIES, PRIORITIES, SKILL_LEVELS, TriageOutcome } from '@/types';
@@ -38,11 +38,23 @@ const triageReplySchema = z.object({
 
 let groqClient: Groq | null = null;
 
+// Leaves `name` as "Error": the single triage route sends the stack to the client
+class MissingApiKeyError extends Error {}
+
+/** True for failures that retrying can't fix: no API key, or Groq refusing it. */
+export function isAiServiceUnavailableError(error: unknown): boolean {
+  return (
+    error instanceof MissingApiKeyError ||
+    error instanceof AuthenticationError ||
+    error instanceof PermissionDeniedError
+  );
+}
+
 function getGroqClient(): Groq {
   if (!groqClient) {
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
-      throw new Error(
+      throw new MissingApiKeyError(
         'GROQ_API_KEY not set. Get your free key at https://console.groq.com'
       );
     }
@@ -66,9 +78,11 @@ function getGroqClient(): Groq {
  * Throws if the AI reply fails validation; only valid results are cached.
  *
  * Uses Groq's openai/gpt-oss-20b (limits: https://console.groq.com/settings/limits)
+ * `options` apply to the Groq request; the SDK defaults are used without them.
  */
 export async function triageServiceRequest(
-  description: string
+  description: string,
+  options?: { signal?: AbortSignal; timeout?: number; maxRetries?: number }
 ): Promise<TriageOutcome> {
   const cachedResult = getCachedTriage(description);
   if (cachedResult) {
@@ -102,7 +116,7 @@ Consider safety implications, code compliance, business impact, and technical co
     temperature: 0.3,
     max_tokens: 500,
     response_format: { type: 'json_object' },
-  });
+  }, options);
 
   const content = completion.choices[0]?.message?.content;
   if (!content) {
