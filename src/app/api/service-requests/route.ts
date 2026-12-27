@@ -1,5 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import seedData from '@/data/seed.json';
+import { SORT_COLUMNS, SORT_ORDERS, sortServiceRequests } from '@/lib/service-request-sort';
+
+const sortParamsSchema = z.object({
+  sortBy: z
+    .enum(SORT_COLUMNS, { error: `sortBy must be one of: ${SORT_COLUMNS.join(', ')}` })
+    .optional(),
+  sortOrder: z
+    .enum(SORT_ORDERS, { error: `sortOrder must be one of: ${SORT_ORDERS.join(', ')}` })
+    .default('asc'),
+});
 
 // ⚠️ DELIBERATE VULNERABILITIES — Sessions 5 & 10 Security Exercises
 // This file has intentional security issues for training purposes.
@@ -13,6 +24,22 @@ export async function GET(request: NextRequest) {
   const category = searchParams.get('category');
   const priority = searchParams.get('priority');
   const status = searchParams.get('status');
+
+  const sortParams = sortParamsSchema.safeParse({
+    sortBy: searchParams.get('sortBy') ?? undefined,
+    sortOrder: searchParams.get('sortOrder') ?? undefined,
+  });
+  if (!sortParams.success) {
+    const issues = sortParams.error.issues.map((issue) => ({
+      path: issue.path.join('.'),
+      message: issue.message,
+    }));
+    return NextResponse.json(
+      { success: false, error: issues[0].message, issues },
+      { status: 400 }
+    );
+  }
+  const { sortBy, sortOrder } = sortParams.data;
 
   let results = [...seedData.serviceRequests];
 
@@ -38,6 +65,10 @@ export async function GET(request: NextRequest) {
   }
   if (status) {
     results = results.filter(r => r.status === status);
+  }
+
+  if (sortBy) {
+    results = sortServiceRequests(results, sortBy, sortOrder);
   }
 
   return NextResponse.json({ success: true, data: results });
